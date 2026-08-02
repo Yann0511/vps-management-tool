@@ -27,3 +27,9 @@
   (sudo passwd <user>, via le compte debian encore actif).
 - Statut : partiellement validé — yann opérationnel, precieux/jean en attente
   de clés publiques.
+- Clé SSH réelle de `precieux` déployée (playbook rejoué avec succès).
+- Mot de passe temporaire défini via `sudo passwd precieux` (compte yann,
+  plus besoin de repasser par debian pour cette opération) + expiration
+  immédiate forcée (`sudo chage -d 0 precieux`) pour l'obliger à le changer
+  à sa première connexion.
+- Statut : `yann` + `precieux` opérationnels. `jean` toujours en attente de clé.

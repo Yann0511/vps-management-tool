@@ -26,7 +26,7 @@ users:
   - username: precieux
     full_name: "Précieux - Développeur"
     group: dev-restricted
-    ssh_public_key: "PLACEHOLDER_COLLER_LA_CLE_PUBLIQUE_DE_PRECIEUX"
+    ssh_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIJNC37pVAq3SO9Fgr2F92tzO6CpHel8wlUXlo8RTVuQ precieux-vps-admin"
 
   - username: jean
     full_name: "Jean - Développeur"
