@@ -1,0 +1,68 @@
+---
+# Rôle "firewall" — Phase 4.
+#
+# ORDRE CRITIQUE : la règle autorisant SSH est TOUJOURS ajoutée avant le
+# passage de la politique par défaut à "deny" et avant l'activation d'ufw.
+# Ne jamais réorganiser ces tâches sans repenser cette contrainte.
+
+- name: Installer ufw et fail2ban
+  ansible.builtin.apt:
+    name:
+      - ufw
+      - fail2ban
+    state: present
+    update_cache: true
+
+- name: Autoriser SSH avec limitation de débit (anti brute-force)
+  community.general.ufw:
+    rule: limit
+    port: "22"
+    proto: tcp
+    comment: "SSH - limite ~6 tentatives/30s par IP, en complement de fail2ban"
+
+- name: Autoriser HTTP (reverse proxy Traefik, Phase 7)
+  community.general.ufw:
+    rule: allow
+    port: "80"
+    proto: tcp
+    comment: "HTTP - Traefik"
+
+- name: Autoriser HTTPS (reverse proxy Traefik, Phase 7)
+  community.general.ufw:
+    rule: allow
+    port: "443"
+    proto: tcp
+    comment: "HTTPS - Traefik"
+
+- name: Politique par défaut - tout refuser en entrée
+  community.general.ufw:
+    direction: incoming
+    policy: deny
+
+- name: Politique par défaut - tout autoriser en sortie
+  community.general.ufw:
+    direction: outgoing
+    policy: allow
+
+- name: Activer la journalisation ufw (niveau bas)
+  community.general.ufw:
+    logging: "low"
+
+- name: Activer ufw
+  community.general.ufw:
+    state: enabled
+
+- name: Déployer la configuration fail2ban pour SSH
+  ansible.builtin.template:
+    src: jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Redémarrer fail2ban
+
+- name: S'assurer que fail2ban est activé au démarrage
+  ansible.builtin.systemd:
+    name: fail2ban
+    enabled: true
+    state: started

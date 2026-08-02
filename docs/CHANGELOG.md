@@ -30,21 +30,16 @@
 - Statut : **partiellement validé** — `yann` opérationnel, `precieux`/`jean`
   en attente de clés publiques.
 
-## Phase 3 — Durcissement SSH
-- Rôle `ssh_hardening` créé : PasswordAuthentication no, PermitRootLogin no,
-  AllowGroups admin dev-restricted, X11Forwarding no, AllowAgentForwarding no,
-  LoginGraceTime/MaxAuthTries/ClientAlive resserrés.
-- Bug découvert et corrigé : premier nommage "99-hardening.conf" se chargeait
-  APRÈS un drop-in cloud-init OVH définissant PasswordAuthentication yes —
-  dans sshd_config, la première valeur rencontrée gagne. Renommé en
-  "00-hardening.conf" pour se charger en priorité.
-- Ansible basculé du compte "debian" vers le compte nominatif "yann"
-  (remote_user, ansible_user) — debian n'étant plus autorisé en SSH.
-- Sudo de yann nécessitant un mot de passe, ansible-playbook doit désormais
-  être lancé avec `-K` tant qu'aucun compte de service CI dédié n'existe
-  (prévu en Phase 9).
-- Statut : **validé** — connexion yann par clé confirmée, debian refusé
-  en SSH (clé et mot de passe), sudo -T confirme passwordauthentication no.
-- Reste en suspens (non bloquant) : verrouillage local définitif du compte
-  debian (`usermod -L debian`), différé jusqu'à confirmation des accès de
-  Précieux et Jean, par prudence.
+## Phase 4 — Firewall (ufw) + fail2ban
+- Rôle `firewall` créé et exécuté avec succès (`ansible-playbook playbooks/04_firewall.yml -K`).
+- ufw actif : politique par défaut deny (entrée) / allow (sortie), ports
+  ouverts : 22/tcp (LIMIT, anti brute-force), 80/tcp, 443/tcp (IPv4 + IPv6).
+- fail2ban actif sur SSH (bantime 3600s, findtime 600s, maxretry 4) —
+  déjà validé en conditions réelles : IP 195.178.110.30 automatiquement
+  bannie dès le premier test.
+- Firewall réseau OVH (Edge Network Firewall) : à activer manuellement
+  côté manager OVH (Bare Metal Cloud > Network > IP > "..." > Activer le
+  Firewall), impossible à automatiser via Ansible — hors du VPS lui-même.
+  Règles à répliquer : autoriser TCP 22, 80, 443.
+- Statut : **validé côté VPS** (ufw + fail2ban). Firewall réseau OVH en cours
+  de configuration manuelle par Yann.

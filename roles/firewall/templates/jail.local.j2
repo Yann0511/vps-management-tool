@@ -1,0 +1,18 @@
+# Généré par Ansible (rôle firewall) — ne pas éditer à la main sur le
+# serveur. Toute modification passe par
+# roles/firewall/templates/jail.local.j2 puis :
+#   ansible-playbook playbooks/04_firewall.yml -K
+
+[DEFAULT]
+# Durée de bannissement d'une IP après dépassement du seuil (en secondes).
+bantime = 3600
+# Fenêtre de temps sur laquelle les tentatives échouées sont comptées.
+findtime = 600
+# Nombre de tentatives échouées tolérées avant bannissement.
+maxretry = 4
+
+[sshd]
+enabled = true
+port = ssh
+filter = sshd
+logpath = /var/log/auth.log

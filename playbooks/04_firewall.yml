@@ -1,0 +1,18 @@
+---
+# Phase 4 — Firewall (ufw) + fail2ban.
+#
+# Prérequis : Phase 3 validée (connexion SSH par clé via "yann" confirmée).
+#
+# SÉCURITÉ : la règle SSH est ajoutée avant l'activation d'ufw et avant le
+# passage de la politique par défaut à "deny" (voir roles/firewall/tasks).
+# Gardez néanmoins votre session actuelle ouverte et testez depuis un
+# nouveau terminal après exécution, par principe.
+#
+# Usage :
+#   ansible-playbook playbooks/04_firewall.yml -K
+
+- name: Phase 4 - Firewall et fail2ban
+  hosts: vps
+  become: true
+  roles:
+    - firewall
