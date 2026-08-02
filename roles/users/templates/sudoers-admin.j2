@@ -1,0 +1,13 @@
+# Généré par Ansible (rôle users) — ne pas éditer à la main sur le serveur.
+# Toute modification doit passer par roles/users/templates/sudoers-admin.j2
+# et être rejouée via `ansible-playbook playbooks/02_users.yml`.
+#
+# Groupe admin : sudo complet, mot de passe requis à chaque utilisation
+# (pas de NOPASSWD ici volontairement — c'est le compte à privilèges le
+# plus élevé du serveur, on garde une friction de sécurité minimale même
+# pour le responsable technique).
+#
+# Journalisation des entrées/sorties sudo pour ce groupe (audit).
+Defaults:%admin log_input, log_output
+
+%admin ALL=(ALL:ALL) ALL

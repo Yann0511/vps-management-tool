@@ -1,0 +1,34 @@
+# Comptes nominatifs à créer sur les VPS du groupe [vps].
+#
+# IMPORTANT :
+# - Chaque clé publique doit être générée par la personne elle-même
+#   (ssh-keygen -t ed25519 -C "prenom-vps-admin", avec passphrase),
+#   jamais par un tiers. Ne collez ici QUE le contenu du fichier .pub.
+# - Tant qu'une entrée contient "PLACEHOLDER", la tâche de déploiement
+#   de clé est automatiquement ignorée pour cet utilisateur (voir
+#   roles/users/tasks/main.yml) — pas de risque de bloquer le compte
+#   avec une fausse clé.
+#
+# Groupes de droits (définis en Phase 0) :
+#   - admin          : sudo complet (ALL:ALL), avec mot de passe requis
+#   - dev-restricted : membre du groupe docker + sudo limité à quelques
+#                      commandes précises (pas de sudo total)
+
+users:
+  - username: yann
+    full_name: "Yann - Responsable technique"
+    group: admin
+    # Vous l'avez déjà générée en Phase 1. Récupérez-la avec :
+    #   cat ~/.ssh/id_ed25519_vps.pub
+    # et remplacez la ligne ci-dessous par son contenu exact.
+    ssh_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPhxNsXsdyzhNbF7zgIy2zTXzhqeFrndrlx5D1gea0tZ yann-vps-admin"
+
+  - username: precieux
+    full_name: "Précieux - Développeur"
+    group: dev-restricted
+    ssh_public_key: "PLACEHOLDER_COLLER_LA_CLE_PUBLIQUE_DE_PRECIEUX"
+
+  - username: jean
+    full_name: "Jean - Développeur"
+    group: dev-restricted
+    ssh_public_key: "PLACEHOLDER_COLLER_LA_CLE_PUBLIQUE_DE_JEAN"

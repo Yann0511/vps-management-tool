@@ -1,0 +1,25 @@
+# Secrets Ansible Vault - ne jamais committer en clair
+.vault_pass
+*.vault_pass
+
+# Fichiers de retry Ansible (bruit, pas utile en repo)
+*.retry
+
+# Variables d'hôtes contenant potentiellement des secrets non chiffrés
+inventory/host_vars/*/vault.yml
+!inventory/host_vars/*/vault.yml.example
+
+# Clés privées, certificats
+*.pem
+*.key
+id_ed25519*
+!id_ed25519*.pub
+
+# Fichiers .env qui pourraient être copiés ici par erreur
+.env
+.env.*
+!.env.example
+
+# Divers
+.DS_Store
+*.swp

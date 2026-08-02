@@ -1,0 +1,16 @@
+---
+# Phase 2 — Comptes nominatifs, groupes de droits, clés SSH, sudo.
+#
+# Prérequis : Phase 1 validée (connectivité Ansible OK via le compte "debian").
+#
+# Usage :
+#   ansible-playbook playbooks/02_users.yml
+#
+# Peut être rejoué à tout moment (idempotent) : ajout d'un nouveau
+# développeur, mise à jour d'une clé SSH, correction d'une règle sudo.
+
+- name: Phase 2 - Comptes nominatifs, groupes, clés SSH
+  hosts: vps
+  become: true
+  roles:
+    - users

@@ -1,0 +1,20 @@
+# Généré par Ansible (rôle users) — ne pas éditer à la main sur le serveur.
+# Toute modification doit passer par roles/users/templates/sudoers-dev-restricted.j2
+# et être rejouée via `ansible-playbook playbooks/02_users.yml`.
+#
+# Groupe dev-restricted : PAS de sudo total. La gestion des conteneurs
+# (docker ps, run, logs, compose...) ne nécessite pas sudo grâce à
+# l'appartenance au groupe "docker" — elle n'apparaît donc pas ici.
+# Seules les actions nécessitant réellement les droits root du système
+# sont listées explicitement, commande par commande (pas de wildcard
+# large type "ALL" ou "/usr/bin/systemctl *").
+#
+# Cette liste sera complétée phase après phase, au fur et à mesure des
+# besoins réels identifiés (ex. redémarrage du service Traefik une fois
+# déployé en Phase 7), plutôt que d'ouvrir des droits par anticipation.
+
+# Journalisation des entrées/sorties sudo pour ce groupe (audit).
+Defaults:%dev-restricted log_input, log_output
+
+%dev-restricted ALL=(root) NOPASSWD: /usr/bin/systemctl restart docker
+%dev-restricted ALL=(root) NOPASSWD: /usr/bin/systemctl status docker
