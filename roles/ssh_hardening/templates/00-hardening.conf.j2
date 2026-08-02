@@ -1,0 +1,51 @@
+# Généré par Ansible (rôle ssh_hardening) — ne pas éditer à la main sur
+# le serveur. Toute modification passe par
+# roles/ssh_hardening/templates/00-hardening.conf.j2 puis :
+#   ansible-playbook playbooks/03_ssh_hardening.yml
+#
+# Nommé "00-" pour se charger EN PREMIER : dans sshd_config, la première
+# valeur rencontrée pour un réglage gagne, les suivantes sont ignorées.
+# Un fichier cloud-init OVH (souvent nommé "50-cloud-init.conf" ou
+# similaire) définit PasswordAuthentication yes pour permettre la
+# configuration initiale — sans ce "00-", notre réglage serait
+# silencieusement ignoré au profit du sien.
+
+# --- Authentification ---
+# Root ne s'est jamais connecté en SSH sur ce VPS (désactivé par défaut
+# par OVH), on le confirme explicitement plutôt que de compter sur le
+# comportement par défaut du système.
+PermitRootLogin no
+
+# Seule l'authentification par clé est acceptée à partir de maintenant.
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+
+# --- Restriction d'accès ---
+# Seuls les membres des groupes créés en Phase 2 peuvent se connecter en
+# SSH. Un futur développeur ajouté à l'un de ces groupes (rôle users)
+# sera automatiquement autorisé, sans repasser par ce fichier.
+AllowGroups admin dev-restricted
+
+# --- Réduction de la surface d'attaque ---
+# Pas de serveur graphique sur ce VPS, X11 forwarding inutile.
+X11Forwarding no
+
+# Le transfert d'agent SSH permettrait à un serveur compromis de
+# réutiliser votre clé pour rebondir ailleurs. Désactivé par défaut ;
+# à activer ponctuellement (option -o) le jour où un besoin réel apparaît.
+AllowAgentForwarding no
+
+# Le TCP forwarding (tunnels SSH) reste autorisé : utile pour accéder à
+# MySQL/Redis en debug sans les exposer publiquement (VenteSoldageService,
+# vérifications ponctuelles...).
+AllowTcpForwarding yes
+
+# Limite le temps laissé pour s'authentifier et le nombre d'essais,
+# ralentit les tentatives automatisées.
+LoginGraceTime 30
+MaxAuthTries 3
+
+# Coupe les connexions inactives après ~10 minutes (300s x 2).
+ClientAliveInterval 300
+ClientAliveCountMax 2

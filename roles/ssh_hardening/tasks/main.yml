@@ -1,0 +1,31 @@
+---
+# Rôle "ssh_hardening" — Phase 3.
+# Sécurité : la config est toujours validée (sshd -t) avant tout
+# redémarrage du service. Si la validation échoue, le playbook s'arrête
+# et le handler de redémarrage n'est jamais déclenché — sshd continue de
+# tourner avec l'ancienne configuration tant qu'il n'a pas été redémarré.
+
+- name: Supprimer l'ancien fichier de durcissement mal ordonné (s'il existe)
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d/99-hardening.conf
+    state: absent
+  notify: Redémarrer sshd
+
+- name: Déployer la configuration de durcissement SSH (chargée en priorité)
+  ansible.builtin.template:
+    src: 00-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Redémarrer sshd
+
+- name: Valider la configuration SSH avant tout redémarrage
+  ansible.builtin.command: sshd -t
+  register: sshd_check
+  changed_when: false
+  failed_when: sshd_check.rc != 0
+
+- name: Afficher la confirmation de validation
+  ansible.builtin.debug:
+    msg: "Configuration SSH valide — le redémarrage (si nécessaire) sera appliqué en fin de playbook."

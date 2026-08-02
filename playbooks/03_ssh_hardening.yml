@@ -1,0 +1,18 @@
+---
+# Phase 3 — Durcissement SSH (clé seule, restrictions renforcées).
+#
+# Prérequis impératif : vous devez avoir une connexion SSH par clé
+# fonctionnelle (compte "yann") AVANT de lancer ce playbook.
+#
+# SÉCURITÉ : gardez votre session SSH actuelle OUVERTE. Une fois ce
+# playbook exécuté, testez la connexion depuis un NOUVEAU terminal
+# avant de fermer quoi que ce soit.
+#
+# Usage :
+#   ansible-playbook playbooks/03_ssh_hardening.yml
+
+- name: Phase 3 - Durcissement SSH
+  hosts: vps
+  become: true
+  roles:
+    - ssh_hardening

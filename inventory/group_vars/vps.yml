@@ -16,17 +16,17 @@
 
 users:
   - username: yann
-    full_name: "Yann - Responsable technique"
+    full_name: "Yann DEGBO-KOBO - Responsable technique"
     group: admin
     # Vous l'avez déjà générée en Phase 1. Récupérez-la avec :
     #   cat ~/.ssh/id_ed25519_vps.pub
     # et remplacez la ligne ci-dessous par son contenu exact.
-    ssh_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPhxNsXsdyzhNbF7zgIy2zTXzhqeFrndrlx5D1gea0tZ yann-vps-admin"
+    ssh_public_key: "PLACEHOLDER_COLLER_LA_CLE_PUBLIQUE_DE_YANN"
 
   - username: precieux
     full_name: "Précieux - Développeur"
     group: dev-restricted
-    ssh_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIJNC37pVAq3SO9Fgr2F92tzO6CpHel8wlUXlo8RTVuQ precieux-vps-admin"
+    ssh_public_key: "PLACEHOLDER_COLLER_LA_CLE_PUBLIQUE_DE_PRECIEUX"
 
   - username: jean
     full_name: "Jean - Développeur"

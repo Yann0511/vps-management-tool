@@ -16,20 +16,16 @@
 - Statut : **validé** — `ansible all -m ping` → `pong`, `ansible all -m command -a "whoami" -b` → `root`.
 
 ## Phase 2 — Utilisateurs, groupes, clés SSH
-- Rôle Ansible `users` créé et exécuté avec succès (failed=0).
-- Groupes créés : admin, dev-restricted, docker, systemd-journal.
-- Comptes créés : yann (admin), precieux (dev-restricted), jean (dev-restricted).
-- Clé SSH déployée pour yann uniquement — connexion par clé confirmée.
-- precieux et jean : comptes créés mais sans clé (placeholders en attente de
-  leurs fichiers .pub). Ne pas verrouiller debian tant que ces deux comptes
-  ne sont pas confirmés fonctionnels.
+- Rôle Ansible `users` créé et exécuté avec succès (`failed=0`).
+- Groupes créés : `admin`, `dev-restricted`, `docker`, `systemd-journal`.
+- Comptes créés : `yann` (admin), `precieux` (dev-restricted), `jean` (dev-restricted).
+- Clé SSH déployée pour `yann` uniquement — connexion par clé confirmée.
+- `precieux` et `jean` : comptes créés mais **sans clé** (placeholders en attente
+  de leurs fichiers `.pub`). Ne pas verrouiller `debian` tant que ces deux
+  comptes ne sont pas confirmés fonctionnels.
 - Mot de passe sudo local à définir manuellement pour chaque nouveau compte
-  (sudo passwd <user>, via le compte debian encore actif).
-- Statut : partiellement validé — yann opérationnel, precieux/jean en attente
-  de clés publiques.
-- Clé SSH réelle de `precieux` déployée (playbook rejoué avec succès).
-- Mot de passe temporaire défini via `sudo passwd precieux` (compte yann,
-  plus besoin de repasser par debian pour cette opération) + expiration
-  immédiate forcée (`sudo chage -d 0 precieux`) pour l'obliger à le changer
-  à sa première connexion.
-- Statut : `yann` + `precieux` opérationnels. `jean` toujours en attente de clé.
+  (`sudo passwd <user>`, via le compte `debian` encore actif) — un compte
+  fraîchement créé par Ansible n'a pas de mot de passe, donc `sudo` échoue
+  tant que ce n'est pas fait.
+- Statut : **partiellement validé** — `yann` opérationnel, `precieux`/`jean`
+  en attente de clés publiques.
