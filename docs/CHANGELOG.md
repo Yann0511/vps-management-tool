@@ -43,3 +43,11 @@
   Règles à répliquer : autoriser TCP 22, 80, 443.
 - Statut : **validé côté VPS** (ufw + fail2ban). Firewall réseau OVH en cours
   de configuration manuelle par Yann.
+
+## Complément Phase 4 — Edge Network Firewall OVH
+- Activé sur l'IP 137.74.160.17 : règles autoriser TCP 22/80/443 (priorités
+  0-2) + règle refuser IPv4 en priorité 19 (toutes évaluées dans le bon ordre).
+- IPv6 non disponible sur ce produit OVH (limitation documentée officiellement,
+  pas une omission) — compensé par les règles ufw déjà actives en IPv6 sur
+  le VPS lui-même (défense en profondeur).
+- Statut : **Phase 4 entièrement validée** (ufw + fail2ban + Edge Network Firewall).
