@@ -40,3 +40,14 @@
   (variable "projects"), réutilisable pour de futurs projets sans toucher au rôle.
 - Vérifié : `docker run --rm hello-world` fonctionne de bout en bout.
 - Statut : **validé**.
+
+## Décision d'architecture : Edge Network Firewall OVH abandonné
+- Diagnostic approfondi (tcpdump, conntrack, tests d'isolation ufw/OVH) :
+  l'Edge Network Firewall OVH bloque tout trafic RETOUR de connexions
+  sortantes dès qu'il est actif, quelles que soient les règles définies,
+  car il ne trace pas les sessions TCP (confirmé par la doc OVH elle-même).
+  Incompatible avec un serveur ayant besoin de connexions sortantes
+  normales (apt, Docker Hub, Let's Encrypt).
+- Décision : Edge Network Firewall désactivé définitivement. La protection
+  réseau repose entièrement sur ufw + fail2ban (stateful, déjà validés
+  en Phase 4), qui gèrent correctement cette distinction.

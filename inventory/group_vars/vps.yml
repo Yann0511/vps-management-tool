@@ -41,3 +41,6 @@ projects:
     environments:
       - dev
       - prod
+
+# Email de contact Let's Encrypt (alertes de renouvellement de certificat)
+acme_email: "jyptechsolutions@gmail.com"
