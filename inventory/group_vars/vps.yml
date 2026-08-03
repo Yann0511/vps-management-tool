@@ -32,3 +32,12 @@ users:
     full_name: "Jean - Développeur"
     group: dev-restricted
     ssh_public_key: "PLACEHOLDER_COLLER_LA_CLE_PUBLIQUE_DE_JEAN"
+
+# Projets applicatifs déclarés sur ce VPS (Phase 6+).
+# Chaque entrée génère automatiquement les réseaux Docker isolés
+# correspondants : traefik-public (partagé) + <name>-<env>-internal.
+projects:
+  - name: lnb
+    environments:
+      - dev
+      - prod

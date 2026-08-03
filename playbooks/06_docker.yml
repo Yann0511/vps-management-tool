@@ -1,0 +1,14 @@
+---
+# Phase 6 — Docker Engine + réseaux isolés par projet.
+#
+# Prérequis : Phase 5 validée. La liste "projects" doit exister dans
+# inventory/group_vars/vps.yml (voir README ou docs/CHANGELOG.md).
+#
+# Usage :
+#   ansible-playbook playbooks/06_docker.yml -K
+
+- name: Phase 6 - Docker Engine et reseaux isoles par projet
+  hosts: vps
+  become: true
+  roles:
+    - docker

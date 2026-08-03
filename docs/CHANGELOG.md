@@ -30,13 +30,13 @@
 - Statut : **partiellement validé** — `yann` opérationnel, `precieux`/`jean`
   en attente de clés publiques.
 
-## Phase 5 — Mises à jour automatiques + audit logging
-- Rôle `unattended_upgrades` : mises à jour de sécurité Debian appliquées
-  automatiquement (Origins-Pattern restreint à Debian-Security, confirmé
-  par dry-run), reboot automatique désactivé volontairement (application
-  de production), notification via /etc/motd + logger si redémarrage requis.
-- Rôle `auditd` : 8 règles ciblées déployées et chargées (identity, sudoers,
-  sshd_config, ufw) via `augenrules --load` (sans interruption de service).
-- Vérifié : `auditctl -l` liste bien les 8 règles ; `unattended-upgrade
-  --dry-run --debug` confirme le filtrage sécurité-only.
+## Phase 6 — Docker Engine + réseaux isolés par projet
+- Docker Engine installé depuis le dépôt officiel (v29.7.1) avec les plugins
+  buildx et compose.
+- daemon.json configuré : logs bornés (10m x 3 fichiers), live-restore activé.
+- Réseaux Docker créés : traefik-public (partagé, prêt pour la Phase 7),
+  lnb-dev-internal et lnb-prod-internal (internal, aucun accès Internet direct).
+- Déclaration des projets externalisée dans inventory/group_vars/vps.yml
+  (variable "projects"), réutilisable pour de futurs projets sans toucher au rôle.
+- Vérifié : `docker run --rm hello-world` fonctionne de bout en bout.
 - Statut : **validé**.
