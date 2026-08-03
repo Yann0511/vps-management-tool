@@ -1,0 +1,23 @@
+# Généré par Ansible (rôle traefik) — ne pas éditer à la main sur le
+# serveur. Toute modification passe par
+# roles/traefik/templates/docker-compose.yml.j2 puis :
+#   ansible-playbook playbooks/07_traefik.yml -K
+
+services:
+  traefik:
+    image: traefik:v3.3
+    container_name: traefik
+    restart: unless-stopped
+    networks:
+      - traefik-public
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./acme.json:/etc/traefik/acme.json
+
+networks:
+  traefik-public:
+    external: true

@@ -37,7 +37,7 @@ users:
 # Chaque entrée génère automatiquement les réseaux Docker isolés
 # correspondants : traefik-public (partagé) + <name>-<env>-internal.
 projects:
-  - name: lnb
+  - name: mastermanager
     environments:
       - dev
       - prod

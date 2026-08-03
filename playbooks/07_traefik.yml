@@ -1,0 +1,18 @@
+---
+# Phase 7 — Traefik + DNS + TLS (Let's Encrypt).
+#
+# Prérequis :
+# - Phase 6 validée (Docker + réseau traefik-public créés).
+# - DNS chez PlanetHoster configuré : lnb.jyptech.io et dev.lnb.jyptech.io
+#   pointant en A vers l'IP du VPS (propagation à vérifier avant de lancer,
+#   sinon le challenge HTTP Let's Encrypt échouera).
+# - Variable "acme_email" définie dans inventory/group_vars/vps.yml.
+#
+# Usage :
+#   ansible-playbook playbooks/07_traefik.yml -K
+
+- name: Phase 7 - Traefik, DNS et TLS
+  hosts: vps
+  become: true
+  roles:
+    - traefik

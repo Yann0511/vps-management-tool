@@ -1,0 +1,45 @@
+---
+# Rôle "traefik" — Phase 7.
+# Traefik est déployé comme un conteneur Docker "d'infrastructure",
+# séparé des futurs projets applicatifs (qui, eux, vivront dans leurs
+# propres docker-compose, avec juste les labels Traefik nécessaires).
+
+- name: Créer le dossier d'infrastructure Traefik
+  ansible.builtin.file:
+    path: /opt/infra/traefik
+    state: directory
+    owner: root
+    group: docker
+    mode: "0750"
+
+- name: Créer acme.json avec permissions strictes (jamais écrasé s'il existe déjà)
+  ansible.builtin.copy:
+    dest: /opt/infra/traefik/acme.json
+    content: ""
+    owner: root
+    group: root
+    mode: "0600"
+    force: false
+
+- name: Déployer la configuration statique Traefik
+  ansible.builtin.template:
+    src: traefik.yml.j2
+    dest: /opt/infra/traefik/traefik.yml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Déployer le docker-compose.yml de Traefik
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: /opt/infra/traefik/docker-compose.yml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Démarrer / mettre à jour Traefik
+  ansible.builtin.command: docker compose up -d
+  args:
+    chdir: /opt/infra/traefik
+  register: traefik_up
+  changed_when: "'Container traefik  Started' in traefik_up.stderr or 'Container traefik  Created' in traefik_up.stderr or 'Container traefik  Recreated' in traefik_up.stderr"
