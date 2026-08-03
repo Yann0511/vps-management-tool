@@ -51,3 +51,17 @@
 - Décision : Edge Network Firewall désactivé définitivement. La protection
   réseau repose entièrement sur ufw + fail2ban (stateful, déjà validés
   en Phase 4), qui gèrent correctement cette distinction.
+
+## Phase 7 — Traefik + DNS + TLS
+- DNS configuré chez PlanetHoster (zone trouvée via Domaines > Gestions de
+  domaines > clic sur le nom de domaine, pas via Hébergement).
+- Projet renommé lnb -> mastermanager (nom de produit, cohérent avec les
+  entités "Masters" du modèle métier).
+- Rôle traefik déployé : image v3.6 (v3.3 incompatible avec Docker Engine 29,
+  bug connu client API 1.24 vs minimum requis 1.40).
+- Bug résolu : Edge Network Firewall OVH cassait tout trafic sortant
+  (non-stateful) - désactivé définitivement, cf décision d'architecture
+  précédente.
+- Validé de bout en bout : certificat Let's Encrypt obtenu, HTTP/2 200 sur
+  https://mastermanager.jyptech.io via conteneur de test (supprimé après test).
+- Statut : **validé**.
