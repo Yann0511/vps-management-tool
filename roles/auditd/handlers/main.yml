@@ -1,0 +1,6 @@
+---
+- name: Recharger les règles auditd
+  # augenrules --load recharge les règles dans le noyau sans interrompre
+  # le service auditd (contrairement à un restart), pas de coupure de
+  # journalisation même momentanée.
+  ansible.builtin.command: augenrules --load

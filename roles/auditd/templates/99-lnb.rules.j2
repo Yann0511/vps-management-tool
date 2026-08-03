@@ -1,0 +1,26 @@
+# Généré par Ansible (rôle auditd) — ne pas éditer à la main sur le
+# serveur. Toute modification passe par
+# roles/auditd/templates/99-lnb.rules.j2 puis :
+#   ansible-playbook playbooks/05_updates_audit.yml -K
+#
+# Volontairement ciblé sur les fichiers sensibles plutôt qu'exhaustif :
+# une journalisation trop large devient du bruit que personne ne relit
+# jamais. Ce qui compte : qui touche à l'identité des comptes, à sudo,
+# ou à la configuration SSH.
+
+# Comptes et groupes
+-w /etc/passwd -p wa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+
+# Droits sudo
+-w /etc/sudoers -p wa -k sudoers
+-w /etc/sudoers.d/ -p wa -k sudoers
+
+# Configuration SSH (durcissement Phase 3)
+-w /etc/ssh/sshd_config -p wa -k sshd_config
+-w /etc/ssh/sshd_config.d/ -p wa -k sshd_config
+
+# Firewall (Phase 4)
+-w /etc/ufw/ -p wa -k firewall

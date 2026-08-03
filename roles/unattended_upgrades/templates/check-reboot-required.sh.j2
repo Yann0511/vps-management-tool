@@ -1,0 +1,22 @@
+#!/bin/sh
+# Généré par Ansible (rôle unattended_upgrades) — ne pas éditer à la main.
+# Exécuté quotidiennement (cron.daily). Ne redémarre jamais automatiquement,
+# se contente de signaler qu'un redémarrage est nécessaire :
+# - dans le journal système (repris par le monitoring en Phase 13)
+# - dans un message affiché à la connexion de chaque utilisateur (/etc/motd)
+
+MOTD_FILE=/etc/motd
+MARKER="*** Redemarrage requis (mises a jour de securite appliquees) ***"
+
+# On retire d'abord une éventuelle ancienne notice pour ne pas s'empiler.
+if [ -f "$MOTD_FILE" ]; then
+    grep -v "$MARKER" "$MOTD_FILE" > "${MOTD_FILE}.tmp" 2>/dev/null || true
+    mv "${MOTD_FILE}.tmp" "$MOTD_FILE"
+fi
+
+if [ -f /var/run/reboot-required ]; then
+    logger -t check-reboot-required "$MARKER"
+    echo "" >> "$MOTD_FILE"
+    echo "$MARKER" >> "$MOTD_FILE"
+    echo "Planifiez un redemarrage (sudo reboot) au moment opportun." >> "$MOTD_FILE"
+fi

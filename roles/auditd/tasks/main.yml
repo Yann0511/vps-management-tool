@@ -1,0 +1,23 @@
+---
+# Rôle "auditd" — Phase 5.
+
+- name: Installer auditd
+  ansible.builtin.apt:
+    name: auditd
+    state: present
+    update_cache: true
+
+- name: Déployer les règles d'audit ciblées
+  ansible.builtin.template:
+    src: 99-lnb.rules.j2
+    dest: /etc/audit/rules.d/99-lnb.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Recharger les règles auditd
+
+- name: S'assurer qu'auditd est actif au démarrage
+  ansible.builtin.systemd:
+    name: auditd
+    enabled: true
+    state: started

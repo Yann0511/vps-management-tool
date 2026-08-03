@@ -1,0 +1,14 @@
+---
+# Phase 5 — Mises à jour automatiques (sécurité) + audit logging.
+#
+# Prérequis : Phase 4 validée.
+#
+# Usage :
+#   ansible-playbook playbooks/05_updates_audit.yml -K
+
+- name: Phase 5 - Mises a jour automatiques et audit logging
+  hosts: vps
+  become: true
+  roles:
+    - unattended_upgrades
+    - auditd

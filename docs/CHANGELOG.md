@@ -30,24 +30,13 @@
 - Statut : **partiellement validé** — `yann` opérationnel, `precieux`/`jean`
   en attente de clés publiques.
 
-## Phase 4 — Firewall (ufw) + fail2ban
-- Rôle `firewall` créé et exécuté avec succès (`ansible-playbook playbooks/04_firewall.yml -K`).
-- ufw actif : politique par défaut deny (entrée) / allow (sortie), ports
-  ouverts : 22/tcp (LIMIT, anti brute-force), 80/tcp, 443/tcp (IPv4 + IPv6).
-- fail2ban actif sur SSH (bantime 3600s, findtime 600s, maxretry 4) —
-  déjà validé en conditions réelles : IP 195.178.110.30 automatiquement
-  bannie dès le premier test.
-- Firewall réseau OVH (Edge Network Firewall) : à activer manuellement
-  côté manager OVH (Bare Metal Cloud > Network > IP > "..." > Activer le
-  Firewall), impossible à automatiser via Ansible — hors du VPS lui-même.
-  Règles à répliquer : autoriser TCP 22, 80, 443.
-- Statut : **validé côté VPS** (ufw + fail2ban). Firewall réseau OVH en cours
-  de configuration manuelle par Yann.
-
-## Complément Phase 4 — Edge Network Firewall OVH
-- Activé sur l'IP 137.74.160.17 : règles autoriser TCP 22/80/443 (priorités
-  0-2) + règle refuser IPv4 en priorité 19 (toutes évaluées dans le bon ordre).
-- IPv6 non disponible sur ce produit OVH (limitation documentée officiellement,
-  pas une omission) — compensé par les règles ufw déjà actives en IPv6 sur
-  le VPS lui-même (défense en profondeur).
-- Statut : **Phase 4 entièrement validée** (ufw + fail2ban + Edge Network Firewall).
+## Phase 5 — Mises à jour automatiques + audit logging
+- Rôle `unattended_upgrades` : mises à jour de sécurité Debian appliquées
+  automatiquement (Origins-Pattern restreint à Debian-Security, confirmé
+  par dry-run), reboot automatique désactivé volontairement (application
+  de production), notification via /etc/motd + logger si redémarrage requis.
+- Rôle `auditd` : 8 règles ciblées déployées et chargées (identity, sudoers,
+  sshd_config, ufw) via `augenrules --load` (sans interruption de service).
+- Vérifié : `auditctl -l` liste bien les 8 règles ; `unattended-upgrade
+  --dry-run --debug` confirme le filtrage sécurité-only.
+- Statut : **validé**.
