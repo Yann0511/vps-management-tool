@@ -65,3 +65,6 @@
 - Validé de bout en bout : certificat Let's Encrypt obtenu, HTTP/2 200 sur
   https://mastermanager.jyptech.io via conteneur de test (supprimé après test).
 - Statut : **validé**.
+- Confirmé également sur dev.mastermanager.jyptech.io : certificat Let's
+  Encrypt obtenu automatiquement (mécanisme générique par domaine, pas
+  spécifique au premier test). Conteneur de test supprimé.
