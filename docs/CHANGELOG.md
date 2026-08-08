@@ -30,41 +30,23 @@
 - Statut : **partiellement validé** — `yann` opérationnel, `precieux`/`jean`
   en attente de clés publiques.
 
-## Phase 6 — Docker Engine + réseaux isolés par projet
-- Docker Engine installé depuis le dépôt officiel (v29.7.1) avec les plugins
-  buildx et compose.
-- daemon.json configuré : logs bornés (10m x 3 fichiers), live-restore activé.
-- Réseaux Docker créés : traefik-public (partagé, prêt pour la Phase 7),
-  lnb-dev-internal et lnb-prod-internal (internal, aucun accès Internet direct).
-- Déclaration des projets externalisée dans inventory/group_vars/vps.yml
-  (variable "projects"), réutilisable pour de futurs projets sans toucher au rôle.
-- Vérifié : `docker run --rm hello-world` fonctionne de bout en bout.
-- Statut : **validé**.
-
-## Décision d'architecture : Edge Network Firewall OVH abandonné
-- Diagnostic approfondi (tcpdump, conntrack, tests d'isolation ufw/OVH) :
-  l'Edge Network Firewall OVH bloque tout trafic RETOUR de connexions
-  sortantes dès qu'il est actif, quelles que soient les règles définies,
-  car il ne trace pas les sessions TCP (confirmé par la doc OVH elle-même).
-  Incompatible avec un serveur ayant besoin de connexions sortantes
-  normales (apt, Docker Hub, Let's Encrypt).
-- Décision : Edge Network Firewall désactivé définitivement. La protection
-  réseau repose entièrement sur ufw + fail2ban (stateful, déjà validés
-  en Phase 4), qui gèrent correctement cette distinction.
-
-## Phase 7 — Traefik + DNS + TLS
-- DNS configuré chez PlanetHoster (zone trouvée via Domaines > Gestions de
-  domaines > clic sur le nom de domaine, pas via Hébergement).
-- Projet renommé lnb -> mastermanager (nom de produit, cohérent avec les
-  entités "Masters" du modèle métier).
-- Rôle traefik déployé : image v3.6 (v3.3 incompatible avec Docker Engine 29,
-  bug connu client API 1.24 vs minimum requis 1.40).
-- Bug résolu : Edge Network Firewall OVH cassait tout trafic sortant
-  (non-stateful) - désactivé définitivement, cf décision d'architecture
-  précédente.
-- Validé de bout en bout : certificat Let's Encrypt obtenu, HTTP/2 200 sur
-  https://mastermanager.jyptech.io via conteneur de test (supprimé après test).
-- Statut : **validé**.
-- Confirmé également sur dev.mastermanager.jyptech.io : certificat Let's
-  Encrypt obtenu automatiquement (mécanisme générique par domaine, pas
-  spécifique au premier test). Conteneur de test supprimé.
+## Phase 9 — CI/CD (validée, dev opérationnel de bout en bout)
+- Pipeline complet fonctionnel : build (PHP-FPM 8.3 + Nginx séparés, assets
+  Vite compilés dans les deux images) -> push GHCR -> déploiement SSH
+  (connexion unique, contenu base64) -> migrations.
+- Corrections notables en cours de route :
+  - PHP 8.1 -> 8.3 (8.1 EOL depuis dec 2025)
+  - Assets front-end (Vite/npm ci) intégrés au build Docker (manquaient initialement)
+  - TrustProxies : proxies='*' + en-têtes X-Forwarded combinés (Traefik en
+    HTTP interne faisait générer des URLs http:// par Laravel -> mixed content)
+  - Healthcheck MySQL + depends_on condition service_healthy
+  - Transfert docker-compose.yml en base64 (robuste aux problèmes de fichier)
+  - Une seule connexion SSH par déploiement (limite ufw 22/tcp)
+  - Authentification GHCR (token classique read:packages) sur ci-deploy et yann
+  - deploy-prod en workflow_dispatch manuel ("Required reviewers" indisponible
+    sur dépôt privé Free)
+- Confirmé : mysql/redis ne sont jamais recréés par un déploiement dev
+  (image fixe, volume persistant) - seules les migrations nouvelles s'appliquent,
+  aucune perte de données en usage normal.
+- Statut : **dev opérationnel de bout en bout, y compris rendu CSS/JS correct**.
+  Prod prête (deploy-prod.yml), pas encore testée en réel.

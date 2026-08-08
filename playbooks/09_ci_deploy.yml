@@ -1,0 +1,16 @@
+---
+# Phase 9 (partie VPS) — Compte de service ci-deploy pour GitHub Actions.
+#
+# Prérequis : ci_deploy_public_key définie dans inventory/group_vars/vps.yml
+# (même principe que pour les comptes humains en Phase 2 : générez la clé,
+# collez uniquement la clé PUBLIQUE ici).
+#
+# Usage :
+#   ansible-playbook playbooks/09_ci_deploy.yml -K
+#   ansible-playbook playbooks/03_ssh_hardening.yml -K   (pour appliquer AllowGroups)
+
+- name: Phase 9 - Compte de service ci-deploy
+  hosts: vps
+  become: true
+  roles:
+    - ci_deploy

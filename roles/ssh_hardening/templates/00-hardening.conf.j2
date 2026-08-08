@@ -22,10 +22,10 @@ KbdInteractiveAuthentication no
 PubkeyAuthentication yes
 
 # --- Restriction d'accès ---
-# Seuls les membres des groupes créés en Phase 2 peuvent se connecter en
-# SSH. Un futur développeur ajouté à l'un de ces groupes (rôle users)
-# sera automatiquement autorisé, sans repasser par ce fichier.
-AllowGroups admin dev-restricted
+# Seuls les membres des groupes créés en Phase 2 (+ ci-deploy en Phase 9)
+# peuvent se connecter en SSH. Un futur développeur ajouté à l'un de ces
+# groupes (rôle users) sera automatiquement autorisé, sans repasser par ce fichier.
+AllowGroups admin dev-restricted ci-deploy
 
 # --- Réduction de la surface d'attaque ---
 # Pas de serveur graphique sur ce VPS, X11 forwarding inutile.

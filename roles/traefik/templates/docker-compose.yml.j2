@@ -2,6 +2,11 @@
 # serveur. Toute modification passe par
 # roles/traefik/templates/docker-compose.yml.j2 puis :
 #   ansible-playbook playbooks/07_traefik.yml -K
+#
+# IMPORTANT : image épinglée à v3.6 minimum. Docker Engine 29+ a relevé sa
+# version d'API minimale (1.40), incompatible avec le client Docker interne
+# de Traefik < 3.6.1 (bloqué sur l'API 1.24). Ne jamais redescendre sous
+# v3.6 tant que Docker Engine 29+ est utilisé sur ce VPS.
 
 services:
   traefik:

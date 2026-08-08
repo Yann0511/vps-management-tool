@@ -1,0 +1,55 @@
+---
+# Rôle "ci_deploy" — Phase 9.
+# Compte de SERVICE (non humain) pour GitHub Actions. Droits strictement
+# limités : membre du groupe docker uniquement, aucun sudo, clé SSH
+# restreinte (pas d'agent forwarding, pas de port forwarding, pas de pty).
+
+- name: Créer le groupe ci-deploy
+  ansible.builtin.group:
+    name: ci-deploy
+    state: present
+
+- name: Créer le compte de service ci-deploy
+  ansible.builtin.user:
+    name: ci-deploy
+    comment: "Compte de service - deploiement GitHub Actions (non humain)"
+    groups: ci-deploy,docker
+    shell: /bin/bash
+    create_home: true
+    state: present
+
+- name: Créer le dossier .ssh du compte de service
+  ansible.builtin.file:
+    path: /home/ci-deploy/.ssh
+    state: directory
+    owner: ci-deploy
+    group: ci-deploy
+    mode: "0700"
+
+- name: Déployer la clé publique de déploiement (si fournie), avec restrictions
+  ansible.builtin.copy:
+    dest: /home/ci-deploy/.ssh/authorized_keys
+    content: "no-agent-forwarding,no-X11-forwarding,no-port-forwarding,no-pty {{ ci_deploy_public_key }}\n"
+    owner: ci-deploy
+    group: ci-deploy
+    mode: "0600"
+  when: "'PLACEHOLDER' not in ci_deploy_public_key"
+
+- name: Avertir si la clé de déploiement est encore un placeholder
+  ansible.builtin.debug:
+    msg: >-
+      ATTENTION : aucune clé SSH réelle déployée pour ci-deploy (placeholder
+      détecté). GitHub Actions ne pourra pas se connecter tant que
+      ci_deploy_public_key n'est pas renseignée dans group_vars/vps.yml.
+  when: "'PLACEHOLDER' in ci_deploy_public_key"
+
+- name: Créer les dossiers de déploiement par projet et environnement
+  ansible.builtin.file:
+    path: "/opt/apps/{{ item.0.name }}/{{ item.1 }}"
+    state: directory
+    owner: ci-deploy
+    group: docker
+    mode: "0750"
+  loop: "{{ projects | subelements('environments') }}"
+  loop_control:
+    label: "/opt/apps/{{ item.0.name }}/{{ item.1 }}"
