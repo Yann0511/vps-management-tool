@@ -53,3 +53,11 @@
   loop: "{{ projects | subelements('environments') }}"
   loop_control:
     label: "/opt/apps/{{ item.0.name }}/{{ item.1 }}"
+
+- name: Créer le dossier de sauvegardes, accessible en écriture par ci-deploy
+  ansible.builtin.file:
+    path: /opt/backups
+    state: directory
+    owner: ci-deploy
+    group: docker
+    mode: "0750"
