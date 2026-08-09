@@ -50,3 +50,12 @@
   aucune perte de données en usage normal.
 - Statut : **dev opérationnel de bout en bout, y compris rendu CSS/JS correct**.
   Prod prête (deploy-prod.yml), pas encore testée en réel.
+
+## Phase 9 — Premier déploiement production réussi
+- deploy-prod.yml exécuté avec succès sur mastermanager.jyptech.io.
+- Fix supplémentaire : /opt/backups appartient désormais à ci-deploy
+  (rôle ci_deploy, ajouté après échec "Permission denied" au premier essai).
+- Piège identifié pour la doc : bien copier UNIQUEMENT la valeur du tag
+  d'image (ex: production-<sha>), pas la ligne brute "image_tag=..."
+  affichée dans les logs du job build.
+- Statut : **dev ET prod opérationnels de bout en bout**.
