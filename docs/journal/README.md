@@ -30,18 +30,20 @@ Chaque fichier suit la même structure :
 ## État d'avancement de ce journal
 
 - [x] Phase 1 — Bootstrap Ansible + première connexion SSH
-- [ ] Phase 2 — Comptes utilisateurs
-- [ ] Phase 3 — Durcissement SSH
-- [ ] Phase 4 — Firewall (ufw + fail2ban)
-- [ ] Phase 5 — Mises à jour automatiques + audit
-- [ ] Phase 6 — Docker
-- [ ] Phase 7 — Traefik + DNS + TLS
-- [ ] Phase 8 — GitHub (organisation, branches)
-- [ ] Phase 9 — CI/CD (dev + prod)
-- [ ] Phase 10 — Monitoring
-- [ ] Phase 11 — Sauvegardes
-- [ ] Phase 12 — Audit de sécurité
-- [ ] Phase 13 — Onboarding Jean
+- [x] Phase 2 — Comptes utilisateurs
+- [x] Phase 3 — Durcissement SSH
+- [x] Phase 4 — Firewall (ufw + fail2ban)
+- [x] Phase 5 — Mises à jour automatiques + audit
+- [x] Phase 6 — Docker
+- [x] Phase 7 — Traefik + DNS + TLS
+- [x] Phase 8 — GitHub (organisation, branches)
+- [x] Phase 9a — CI/CD : mise en place jusqu'au premier déploiement dev
+- [x] Phase 9b — CI/CD : premier déploiement en production
+- [x] Phase 10 — Monitoring
+- [x] Phase 11 — Sauvegardes
+- [x] Phase 12 — Audit de sécurité
+- [x] Phase 13 — Onboarding Jean
 
-Chaque case sera cochée au fur et à mesure que le fichier correspondant est
-rédigé et validé.
+**Journal complet.** Prochaine étape : assembler ces 14 fichiers en un
+seul document unique (`JOURNAL-COMPLET.md`), puis rédiger les runbooks
+(`docs/runbooks/`) qui s'appuient dessus.
