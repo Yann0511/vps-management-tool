@@ -89,3 +89,11 @@
 - Confirmé fonctionnel : ~5100 métriques collectées, dashboard accessible
   sans compte Netdata Cloud (option "Skip and use anonymously").
 - Statut : **validé**.
+
+## Onboarding Jean — finalisé
+- Clé SSH réelle déployée (groupe dev-restricted, comme Précieux).
+- Mot de passe temporaire défini + expiration forcée (chage -d 0).
+- Accès GitHub : Jean ajouté comme Owner de jyptech-solutions (même
+  niveau que Yann et Précieux — décision assumée, pas le minimum
+  théorique mais choix délibéré de l'équipe).
+- Équipe : yann, précieux, jean tous opérationnels sur VPS + GitHub.
