@@ -1,0 +1,141 @@
+---
+# Rôle "security_audit" — Phase 15.
+# STRICTEMENT LECTURE SEULE. Aucune tâche ici ne doit modifier l'état du
+# serveur — uniquement vérifier et afficher. Si un écart apparaît, la
+# correction se fait via le rôle concerné (users, ssh_hardening,
+# firewall...), jamais ici.
+
+# --- 1. SSH : la config réellement appliquée, pas juste le fichier ---
+- name: "[SSH] Récupérer la configuration effective de sshd"
+  ansible.builtin.command: sshd -T
+  register: sshd_effective
+  changed_when: false
+
+- name: "[SSH] Authentification par mot de passe (doit être 'no')"
+  ansible.builtin.debug:
+    msg: "{{ sshd_effective.stdout_lines | select('match', '^passwordauthentication') | list }}"
+
+- name: "[SSH] Connexion root (doit être 'no')"
+  ansible.builtin.debug:
+    msg: "{{ sshd_effective.stdout_lines | select('match', '^permitrootlogin') | list }}"
+
+- name: "[SSH] Groupes autorisés (doit être exactement admin dev-restricted ci-deploy)"
+  ansible.builtin.debug:
+    msg: "{{ sshd_effective.stdout_lines | select('match', '^allowgroups') | list }}"
+
+# --- 2. Comptes : qui existe, qui est dans quel groupe ---
+- name: "[Comptes] Lister les comptes humains/service (UID >= 1000)"
+  ansible.builtin.shell: "getent passwd | awk -F: '$3 >= 1000 && $3 < 65534 {print $1\" (uid \"$3\")\"}'"
+  register: human_accounts
+  changed_when: false
+
+- name: "[Comptes] Résultat"
+  ansible.builtin.debug:
+    msg: "{{ human_accounts.stdout_lines }}"
+
+- name: "[Comptes] Confirmer que debian est verrouillé"
+  ansible.builtin.command: passwd -S debian
+  register: debian_status
+  changed_when: false
+  failed_when: false
+
+- name: "[Comptes] Statut du compte debian (attendu : L = verrouillé)"
+  ansible.builtin.debug:
+    msg: "{{ debian_status.stdout }}"
+
+# --- 3. Sudoers : exactement les 2 fichiers attendus, rien de plus ---
+- name: "[Sudoers] Lister les fichiers dans sudoers.d"
+  ansible.builtin.command: ls -1 /etc/sudoers.d/
+  register: sudoers_files
+  changed_when: false
+
+- name: "[Sudoers] Fichiers présents (attendu : 10-admin, 20-dev-restricted)"
+  ansible.builtin.debug:
+    msg: "{{ sudoers_files.stdout_lines }}"
+
+- name: "[Sudoers] Contenu de la règle admin"
+  ansible.builtin.command: cat /etc/sudoers.d/10-admin
+  register: sudoers_admin
+  changed_when: false
+
+- name: "[Sudoers] Règle admin"
+  ansible.builtin.debug:
+    msg: "{{ sudoers_admin.stdout_lines }}"
+
+- name: "[Sudoers] Contenu de la règle dev-restricted"
+  ansible.builtin.command: cat /etc/sudoers.d/20-dev-restricted
+  register: sudoers_dev
+  changed_when: false
+
+- name: "[Sudoers] Règle dev-restricted (attendu : aucune ligne ALL)"
+  ansible.builtin.debug:
+    msg: "{{ sudoers_dev.stdout_lines }}"
+
+# --- 4. Firewall : ufw + fail2ban ---
+- name: "[Firewall] Statut ufw"
+  ansible.builtin.command: ufw status verbose
+  register: ufw_status
+  changed_when: false
+
+- name: "[Firewall] Règles ufw actives"
+  ansible.builtin.debug:
+    msg: "{{ ufw_status.stdout_lines }}"
+
+- name: "[Firewall] Statut fail2ban"
+  ansible.builtin.command: fail2ban-client status sshd
+  register: fail2ban_status
+  changed_when: false
+
+- name: "[Firewall] fail2ban"
+  ansible.builtin.debug:
+    msg: "{{ fail2ban_status.stdout_lines }}"
+
+# --- 5. Ports réellement en écoute côté serveur ---
+- name: "[Réseau] Ports en écoute"
+  ansible.builtin.command: ss -tulpn
+  register: listening_ports
+  changed_when: false
+
+- name: "[Réseau] Résultat (comparez avec le scan nmap externe)"
+  ansible.builtin.debug:
+    msg: "{{ listening_ports.stdout_lines }}"
+
+# --- 6. Permissions des fichiers sensibles ---
+- name: "[Secrets] Vérifier les permissions des fichiers sensibles"
+  ansible.builtin.shell: |
+    for f in /opt/apps/mastermanager/dev/.env \
+             /opt/apps/mastermanager/prod/.env \
+             /etc/restic/mastermanager-prod.env \
+             /home/ci-deploy/.ssh/authorized_keys; do
+      if [ -f "$f" ]; then
+        stat -c "%A %U:%G %n" "$f"
+      else
+        echo "ABSENT: $f"
+      fi
+    done
+  register: secret_perms
+  changed_when: false
+
+- name: "[Secrets] Permissions (attendu : rw------- ou plus strict, propriétaire root ou ci-deploy)"
+  ansible.builtin.debug:
+    msg: "{{ secret_perms.stdout_lines }}"
+
+# --- 7. Audit logging toujours actif ---
+- name: "[Audit] Règles auditd chargées"
+  ansible.builtin.command: auditctl -l
+  register: audit_rules
+  changed_when: false
+
+- name: "[Audit] Règles actives (attendu : 8 règles identity/sudoers/sshd_config/firewall)"
+  ansible.builtin.debug:
+    msg: "{{ audit_rules.stdout_lines }}"
+
+# --- 8. Docker : rien d'inattendu exposé ---
+- name: "[Docker] Conteneurs actifs et ports publiés"
+  ansible.builtin.command: docker ps --format "{{ '{{.Names}}' }} | {{ '{{.Ports}}' }}"
+  register: docker_ports
+  changed_when: false
+
+- name: "[Docker] Conteneurs (seuls traefik 80/443 doivent être publiés vers l'extérieur)"
+  ansible.builtin.debug:
+    msg: "{{ docker_ports.stdout_lines }}"

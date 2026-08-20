@@ -1,0 +1,227 @@
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: community.general.yaml has been deprecated. The plugin has been superseded by the the option `result_format=yaml` in callback plugin ansible.builtin.default from ansible-core 2.13 onwards. This feature will be removed from collection 'community.general' version 12.0.0.
+
+PLAY [Phase 15 - Audit de sécurité (lecture seule)] ****************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [lnb-vps]
+
+TASK [security_audit : [SSH] Récupérer la configuration effective de sshd] *****
+ok: [lnb-vps]
+
+TASK [security_audit : [SSH] Authentification par mot de passe (doit être 'no')] ***
+ok: [lnb-vps] => 
+  msg:
+  - passwordauthentication no
+
+TASK [security_audit : [SSH] Connexion root (doit être 'no')] ******************
+ok: [lnb-vps] => 
+  msg:
+  - permitrootlogin no
+
+TASK [security_audit : [SSH] Groupes autorisés (doit être exactement admin dev-restricted ci-deploy)] ***
+ok: [lnb-vps] => 
+  msg:
+  - allowgroups admin
+  - allowgroups dev-restricted
+  - allowgroups ci-deploy
+
+TASK [security_audit : [Comptes] Lister les comptes humains/service (UID >= 1000)] ***
+ok: [lnb-vps]
+
+TASK [security_audit : [Comptes] Résultat] *************************************
+ok: [lnb-vps] => 
+  msg:
+  - debian (uid 1000)
+  - yann (uid 1001)
+  - precieux (uid 1002)
+  - jean (uid 1003)
+  - ci-deploy (uid 1004)
+
+TASK [security_audit : [Comptes] Confirmer que debian est verrouillé] **********
+ok: [lnb-vps]
+
+TASK [security_audit : [Comptes] Statut du compte debian (attendu : L = verrouillé)] ***
+ok: [lnb-vps] => 
+  msg: debian P 2026-08-02 0 99999 7 -1
+
+TASK [security_audit : [Sudoers] Lister les fichiers dans sudoers.d] ***********
+ok: [lnb-vps]
+
+TASK [security_audit : [Sudoers] Fichiers présents (attendu : 10-admin, 20-dev-restricted)] ***
+ok: [lnb-vps] => 
+  msg:
+  - 10-admin
+  - 20-dev-restricted
+  - 90-cloud-init-users
+  - README
+
+TASK [security_audit : [Sudoers] Contenu de la règle admin] ********************
+ok: [lnb-vps]
+
+TASK [security_audit : [Sudoers] Règle admin] **********************************
+ok: [lnb-vps] => 
+  msg:
+  - '# Généré par Ansible (rôle users) — ne pas éditer à la main sur le serveur.'
+  - '# Toute modification doit passer par roles/users/templates/sudoers-admin.j2'
+  - '# et être rejouée via `ansible-playbook playbooks/02_users.yml`.'
+  - '#'
+  - '# Groupe admin : sudo complet, mot de passe requis à chaque utilisation'
+  - '# (pas de NOPASSWD ici volontairement — c''est le compte à privilèges le'
+  - '# plus élevé du serveur, on garde une friction de sécurité minimale même'
+  - '# pour le responsable technique).'
+  - '#'
+  - '# Journalisation des entrées/sorties sudo pour ce groupe (audit).'
+  - Defaults:%admin log_input, log_output
+  - ''
+  - '%admin ALL=(ALL:ALL) ALL'
+
+TASK [security_audit : [Sudoers] Contenu de la règle dev-restricted] ***********
+ok: [lnb-vps]
+
+TASK [security_audit : [Sudoers] Règle dev-restricted (attendu : aucune ligne ALL)] ***
+ok: [lnb-vps] => 
+  msg:
+  - '# Généré par Ansible (rôle users) — ne pas éditer à la main sur le serveur.'
+  - '# Toute modification doit passer par roles/users/templates/sudoers-dev-restricted.j2'
+  - '# et être rejouée via `ansible-playbook playbooks/02_users.yml`.'
+  - '#'
+  - '# Groupe dev-restricted : PAS de sudo total. La gestion des conteneurs'
+  - '# (docker ps, run, logs, compose...) ne nécessite pas sudo grâce à'
+  - '# l''appartenance au groupe "docker" — elle n''apparaît donc pas ici.'
+  - '# Seules les actions nécessitant réellement les droits root du système'
+  - '# sont listées explicitement, commande par commande (pas de wildcard'
+  - '# large type "ALL" ou "/usr/bin/systemctl *").'
+  - '#'
+  - '# Cette liste sera complétée phase après phase, au fur et à mesure des'
+  - '# besoins réels identifiés (ex. redémarrage du service Traefik une fois'
+  - '# déployé en Phase 7), plutôt que d''ouvrir des droits par anticipation.'
+  - ''
+  - '# Journalisation des entrées/sorties sudo pour ce groupe (audit).'
+  - Defaults:%dev-restricted log_input, log_output
+  - ''
+  - '%dev-restricted ALL=(root) NOPASSWD: /usr/bin/systemctl restart docker'
+  - '%dev-restricted ALL=(root) NOPASSWD: /usr/bin/systemctl status docker'
+
+TASK [security_audit : [Firewall] Statut ufw] **********************************
+ok: [lnb-vps]
+
+TASK [security_audit : [Firewall] Règles ufw actives] **************************
+ok: [lnb-vps] => 
+  msg:
+  - 'Status: active'
+  - 'Logging: on (low)'
+  - 'Default: deny (incoming), allow (outgoing), deny (routed)'
+  - 'New profiles: skip'
+  - ''
+  - To                         Action      From
+  - --                         ------      ----
+  - '22/tcp                     LIMIT IN    Anywhere                   # SSH - limite ~6 tentatives/30s par IP, en complement de fail2ban'
+  - '80/tcp                     ALLOW IN    Anywhere                   # HTTP - Traefik'
+  - '443/tcp                    ALLOW IN    Anywhere                   # HTTPS - Traefik'
+  - '22/tcp (v6)                LIMIT IN    Anywhere (v6)              # SSH - limite ~6 tentatives/30s par IP, en complement de fail2ban'
+  - '80/tcp (v6)                ALLOW IN    Anywhere (v6)              # HTTP - Traefik'
+  - '443/tcp (v6)               ALLOW IN    Anywhere (v6)              # HTTPS - Traefik'
+
+TASK [security_audit : [Firewall] Statut fail2ban] *****************************
+ok: [lnb-vps]
+
+TASK [security_audit : [Firewall] fail2ban] ************************************
+ok: [lnb-vps] => 
+  msg:
+  - 'Status for the jail: sshd'
+  - '|- Filter'
+  - "|  |- Currently failed:\t3"
+  - "|  |- Total failed:\t8432"
+  - "|  `- Journal matches:\t_SYSTEMD_UNIT=ssh.service + _COMM=sshd"
+  - '`- Actions'
+  - "   |- Currently banned:\t2"
+  - "   |- Total banned:\t532"
+  - "   `- Banned IP list:\t92.118.39.50 195.178.110.30"
+
+TASK [security_audit : [Réseau] Ports en écoute] *******************************
+ok: [lnb-vps]
+
+TASK [security_audit : [Réseau] Résultat (comparez avec le scan nmap externe)] ***
+ok: [lnb-vps] => 
+  msg:
+  - 'Netid State  Recv-Q Send-Q      Local Address:Port  Peer Address:PortProcess                                      '
+  - 'udp   UNCONN 0      0              127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=12542,fd=22)) '
+  - 'udp   UNCONN 0      0           127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=12542,fd=20)) '
+  - 'udp   UNCONN 0      0      137.74.160.17%ens3:68         0.0.0.0:*    users:(("systemd-network",pid=19113,fd=29)) '
+  - udp   UNCONN 0      0                 0.0.0.0:2055       0.0.0.0:*    users:(("netflow-plugin",pid=3344586,fd=15))
+  - 'udp   UNCONN 0      0                 0.0.0.0:5355       0.0.0.0:*    users:(("systemd-resolve",pid=12542,fd=11)) '
+  - udp   UNCONN 0      0                 0.0.0.0:6343       0.0.0.0:*    users:(("netflow-plugin",pid=3344586,fd=16))
+  - 'udp   UNCONN 0      0               127.0.0.1:8125       0.0.0.0:*    users:(("netdata",pid=3344154,fd=88))       '
+  - 'udp   UNCONN 0      0                    [::]:5355          [::]:*    users:(("systemd-resolve",pid=12542,fd=13)) '
+  - 'udp   UNCONN 0      0                   [::1]:8125          [::]:*    users:(("netdata",pid=3344154,fd=85))       '
+  - 'tcp   LISTEN 0      4096        127.0.0.53%lo:53         0.0.0.0:*    users:(("systemd-resolve",pid=12542,fd=21)) '
+  - 'tcp   LISTEN 0      4096              0.0.0.0:80         0.0.0.0:*    users:(("docker-proxy",pid=33900,fd=8))     '
+  - 'tcp   LISTEN 0      128               0.0.0.0:22         0.0.0.0:*    users:(("sshd",pid=43889,fd=6))             '
+  - 'tcp   LISTEN 0      4096              0.0.0.0:443        0.0.0.0:*    users:(("docker-proxy",pid=33923,fd=8))     '
+  - 'tcp   LISTEN 0      4096            127.0.0.1:8125       0.0.0.0:*    users:(("netdata",pid=3344154,fd=99))       '
+  - 'tcp   LISTEN 0      128             127.0.0.1:4317       0.0.0.0:*    users:(("otel-plugin",pid=3344688,fd=10))   '
+  - 'tcp   LISTEN 0      4096              0.0.0.0:19999      0.0.0.0:*    users:(("netdata",pid=3344154,fd=7))        '
+  - 'tcp   LISTEN 0      4096              0.0.0.0:5355       0.0.0.0:*    users:(("systemd-resolve",pid=12542,fd=12)) '
+  - 'tcp   LISTEN 0      20              127.0.0.1:25         0.0.0.0:*    users:(("exim4",pid=3335018,fd=5))          '
+  - 'tcp   LISTEN 0      4096           127.0.0.54:53         0.0.0.0:*    users:(("systemd-resolve",pid=12542,fd=23)) '
+  - 'tcp   LISTEN 0      4096                [::1]:8125          [::]:*    users:(("netdata",pid=3344154,fd=92))       '
+  - 'tcp   LISTEN 0      20                  [::1]:25            [::]:*    users:(("exim4",pid=3335018,fd=6))          '
+  - 'tcp   LISTEN 0      4096                 [::]:80            [::]:*    users:(("docker-proxy",pid=33907,fd=8))     '
+  - 'tcp   LISTEN 0      128                  [::]:22            [::]:*    users:(("sshd",pid=43889,fd=7))             '
+  - 'tcp   LISTEN 0      4096                 [::]:443           [::]:*    users:(("docker-proxy",pid=33930,fd=8))     '
+  - 'tcp   LISTEN 0      4096                 [::]:19999         [::]:*    users:(("netdata",pid=3344154,fd=9))        '
+  - 'tcp   LISTEN 0      4096                 [::]:5355          [::]:*    users:(("systemd-resolve",pid=12542,fd=14)) '
+
+TASK [security_audit : [Secrets] Vérifier les permissions des fichiers sensibles] ***
+ok: [lnb-vps]
+
+TASK [security_audit : [Secrets] Permissions (attendu : rw------- ou plus strict, propriétaire root ou ci-deploy)] ***
+ok: [lnb-vps] => 
+  msg:
+  - -rw-r----- ci-deploy:docker /opt/apps/mastermanager/dev/.env
+  - -rw-r----- ci-deploy:docker /opt/apps/mastermanager/prod/.env
+  - -rw------- root:root /etc/restic/mastermanager-prod.env
+  - -rw------- ci-deploy:ci-deploy /home/ci-deploy/.ssh/authorized_keys
+
+TASK [security_audit : [Audit] Règles auditd chargées] *************************
+ok: [lnb-vps]
+
+TASK [security_audit : [Audit] Règles actives (attendu : 8 règles identity/sudoers/sshd_config/firewall)] ***
+ok: [lnb-vps] => 
+  msg:
+  - -w /etc/passwd -p wa -k identity
+  - -w /etc/group -p wa -k identity
+  - -w /etc/shadow -p wa -k identity
+  - -w /etc/gshadow -p wa -k identity
+  - -w /etc/sudoers -p wa -k sudoers
+  - -w /etc/sudoers.d -p wa -k sudoers
+  - -w /etc/ssh/sshd_config -p wa -k sshd_config
+  - -w /etc/ssh/sshd_config.d -p wa -k sshd_config
+  - -w /etc/ufw -p wa -k firewall
+
+TASK [security_audit : [Docker] Conteneurs actifs et ports publiés] ************
+ok: [lnb-vps]
+
+TASK [security_audit : [Docker] Conteneurs (seuls traefik 80/443 doivent être publiés vers l'extérieur)] ***
+ok: [lnb-vps] => 
+  msg:
+  - uptime-kuma | 3001/tcp
+  - 'netdata | '
+  - prod-nginx-1 | 80/tcp
+  - prod-app-1 | 9000/tcp
+  - prod-scheduler-1 | 9000/tcp
+  - prod-queue-1 | 9000/tcp
+  - dev-nginx-1 | 80/tcp
+  - dev-scheduler-1 | 9000/tcp
+  - dev-app-1 | 9000/tcp
+  - dev-queue-1 | 9000/tcp
+  - prod-redis-1 | 6379/tcp
+  - prod-mysql-1 | 3306/tcp, 33060/tcp
+  - dev-redis-1 | 6379/tcp
+  - dev-mysql-1 | 3306/tcp, 33060/tcp
+  - traefik | 0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp
+
+PLAY RECAP *********************************************************************
+lnb-vps                    : ok=27   changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

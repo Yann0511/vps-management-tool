@@ -1,0 +1,18 @@
+---
+# Phase 15 — Tests de sécurité.
+#
+# Ce playbook est STRICTEMENT en lecture seule — aucune tâche ne modifie
+# le serveur. Objectif : confirmer que la configuration réelle correspond
+# toujours à ce qui a été décidé phases 3, 4, 5.
+#
+# À rejouer périodiquement (pas juste une fois), par exemple avant chaque
+# ajout d'un nouveau projet sur ce VPS, ou tous les quelques mois.
+#
+# Usage :
+#   ansible-playbook playbooks/15_security_audit.yml -K
+
+- name: Phase 15 - Audit de sécurité (lecture seule)
+  hosts: vps
+  become: true
+  roles:
+    - security_audit

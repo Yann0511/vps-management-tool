@@ -97,3 +97,23 @@
   niveau que Yann et Précieux — décision assumée, pas le minimum
   théorique mais choix délibéré de l'équipe).
 - Équipe : yann, précieux, jean tous opérationnels sur VPS + GitHub.
+
+## Phase 15 — Tests de sécurité (validée)
+- Scan externe (nmap) : seuls 22/80/443 ouverts, confirmé depuis l'extérieur.
+- MySQL, Redis, Netdata (3306, 6379, 33060, 19999) : filtered, injoignables
+  depuis internet malgré leur présence dans `docker ps` (non publiés vers
+  l'hôte — accès réseau Docker interne uniquement).
+- Audit interne (playbook 15_security_audit.yml, lecture seule) :
+  SSH, sudoers, comptes, ufw, fail2ban, auditd, permissions secrets —
+  tous conformes.
+- **Faille réelle trouvée et corrigée** : /etc/sudoers.d/90-cloud-init-users
+  donnait à "debian" un sudo complet SANS MOT DE PASSE (résidu du
+  provisioning initial OVH, jamais nettoyé depuis la Phase 3). Supprimé.
+  Compte "debian" également verrouillé (usermod -L), en plus du blocage
+  SSH (AllowGroups) déjà actif depuis la Phase 3 — désormais neutralisé
+  sur 3 couches indépendantes (SSH, mot de passe, sudo).
+- Leçon retenue : toujours inspecter le CONTENU des fichiers
+  sudoers.d/cron/etc. générés automatiquement par le provisioning initial
+  d'un hébergeur, pas seulement leur présence — un fichier "généré
+  automatiquement" n'est pas synonyme de "sans danger".
+- Statut : **validé**.
