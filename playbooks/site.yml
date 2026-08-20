@@ -1,0 +1,50 @@
+---
+# site.yml — Playbook unique consolidant toutes les phases automatisables
+# de l'infrastructure Mastermanager / Jyptech, dans l'ordre exact où
+# elles ont été construites et validées (voir docs/journal/).
+#
+# Ce que ce playbook NE FAIT PAS (volontairement — aucun secret ne doit
+# jamais transiter par un fichier versionné) :
+#   - Créer le VPS lui-même (OVH, manuel)
+#   - Injecter les vraies clés SSH de l'équipe (group_vars/vps.yml à
+#     compléter à la main, un placeholder par personne)
+#   - Configurer le DNS (PlanetHoster, manuel)
+#   - Créer le compte/bucket Backblaze B2 et le fichier
+#     /etc/restic/<projet>-prod.env
+#   - Créer les secrets GitHub Actions (VPS_HOST, VPS_SSH_USER,
+#     VPS_SSH_PRIVATE_KEY) et le token GHCR
+#   - Créer les fichiers .env applicatifs (mots de passe réels par projet)
+#
+# Voir docs/runbooks/nouveau-vps.md pour la procédure complète : quand
+# lancer ce playbook, et quelles étapes manuelles l'entourent, dans
+# quel ordre exact.
+#
+# Usage (tout, dans l'ordre) :
+#   ansible-playbook playbooks/site.yml -K
+#
+# Usage (une seule brique, ex. après une modification du rôle docker) :
+#   ansible-playbook playbooks/site.yml --tags docker -K
+#
+# Tags disponibles : users, ssh, firewall, updates, audit, docker,
+#                     traefik, ci_deploy, monitoring, backup
+
+- name: Infrastructure complète - Jyptech / Mastermanager
+  hosts: vps
+  become: true
+  roles:
+    - { role: users,                 tags: users }
+    - { role: ssh_hardening,         tags: ssh }
+    - { role: firewall,              tags: firewall }
+    - { role: unattended_upgrades,   tags: updates }
+    - { role: auditd,                tags: audit }
+    - { role: docker,                tags: docker }
+    - { role: traefik,               tags: traefik }
+    - { role: ci_deploy,             tags: ci_deploy }
+    - { role: monitoring,            tags: monitoring }
+    - { role: backup,                tags: backup }
+
+# Le rôle security_audit (Phase 12) est volontairement EXCLU de ce
+# playbook : c'est un outil de vérification à lancer à la demande, pas
+# une étape de construction. Une fois site.yml terminé avec succès,
+# lancez séparément :
+#   ansible-playbook playbooks/15_security_audit.yml -K
