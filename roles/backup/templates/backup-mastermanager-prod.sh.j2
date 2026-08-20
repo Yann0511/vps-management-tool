@@ -1,0 +1,46 @@
+#!/bin/bash
+# Généré par Ansible (rôle backup) — ne pas éditer à la main sur le
+# serveur. Toute modification passe par
+# roles/backup/templates/backup-mastermanager-prod.sh.j2 puis :
+#   ansible-playbook playbooks/14_backup.yml -K
+#
+# Sauvegarde chiffrée de mastermanager-prod (base de données + fichiers
+# applicatifs) vers Backblaze B2, via restic.
+
+set -euo pipefail
+
+PROJECT_DIR=/opt/apps/mastermanager/prod
+STAGING_DIR=/opt/backups/restic-staging/mastermanager-prod
+ENV_FILE=/etc/restic/mastermanager-prod.env
+
+if [ ! -f "$ENV_FILE" ]; then
+    echo "ERREUR : $ENV_FILE introuvable. Voir docs/CHANGELOG.md (Phase 14) pour la procédure de configuration initiale." >&2
+    exit 1
+fi
+# shellcheck disable=SC1090
+source "$ENV_FILE"
+
+mkdir -p "$STAGING_DIR/storage_data"
+rm -f "$STAGING_DIR/mastermanager-prod.sql"
+
+cd "$PROJECT_DIR"
+# shellcheck disable=SC1091
+set -a; source .env; set +a
+
+echo "[1/4] Dump de la base de données..."
+docker compose exec -T mysql mysqldump -u root -p"$DB_ROOT_PASSWORD" "$DB_DATABASE" > "$STAGING_DIR/mastermanager-prod.sql"
+
+echo "[2/4] Copie des fichiers applicatifs (uploads, PDF générés...)..."
+docker compose cp app:/var/www/html/storage/app/. "$STAGING_DIR/storage_data/"
+
+echo "[3/4] Initialisation du dépôt restic si nécessaire..."
+restic snapshots >/dev/null 2>&1 || restic init
+
+echo "[4/4] Sauvegarde vers Backblaze B2..."
+restic backup "$STAGING_DIR" --tag mastermanager-prod
+
+echo "Rotation des anciennes sauvegardes (7 quotidiennes / 4 hebdo / 6 mensuelles)..."
+restic forget --tag mastermanager-prod \
+    --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune
+
+echo "Sauvegarde terminée avec succès."

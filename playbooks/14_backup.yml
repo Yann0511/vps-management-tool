@@ -1,0 +1,15 @@
+---
+# Phase 14 — Sauvegardes applicatives (restic + Backblaze B2).
+#
+# Prérequis : /etc/restic/mastermanager-prod.env doit être créé
+# manuellement APRÈS ce playbook (jamais via Ansible/Git, voir
+# docs/CHANGELOG.md Phase 14 pour la procédure exacte).
+#
+# Usage :
+#   ansible-playbook playbooks/14_backup.yml -K
+
+- name: Phase 14 - Sauvegardes applicatives
+  hosts: vps
+  become: true
+  roles:
+    - backup

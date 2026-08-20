@@ -1,0 +1,55 @@
+---
+# Rôle "backup" — Phase 14.
+# Installe restic, prépare les dossiers, déploie le script de sauvegarde
+# et sa planification. Ne gère JAMAIS les secrets (clé Backblaze, mot de
+# passe de chiffrement restic) — ceux-ci sont déposés manuellement, une
+# fois, via SSH direct, jamais commités dans ce dépôt.
+
+- name: Installer restic
+  ansible.builtin.apt:
+    name: restic
+    state: present
+    update_cache: true
+
+- name: Installer cron (nécessaire pour planifier la sauvegarde)
+  ansible.builtin.apt:
+    name: cron
+    state: present
+
+- name: S'assurer que le service cron est actif au démarrage
+  ansible.builtin.systemd:
+    name: cron
+    enabled: true
+    state: started
+
+- name: Créer le dossier de config restic (secrets, jamais dans Git)
+  ansible.builtin.file:
+    path: /etc/restic
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Créer le dossier de préparation des sauvegardes (staging)
+  ansible.builtin.file:
+    path: /opt/backups/restic-staging
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Déployer le script de sauvegarde mastermanager-prod
+  ansible.builtin.template:
+    src: backup-mastermanager-prod.sh.j2
+    dest: /usr/local/sbin/backup-mastermanager-prod.sh
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Planifier la sauvegarde quotidienne (03h30)
+  ansible.builtin.cron:
+    name: "Sauvegarde restic mastermanager-prod"
+    minute: "30"
+    hour: "3"
+    job: "/usr/local/sbin/backup-mastermanager-prod.sh >> /var/log/backup-mastermanager-prod.log 2>&1"
+    user: root

@@ -59,3 +59,23 @@
   d'image (ex: production-<sha>), pas la ligne brute "image_tag=..."
   affichée dans les logs du job build.
 - Statut : **dev ET prod opérationnels de bout en bout**.
+
+## Phase 14 — Sauvegardes applicatives (validée)
+- restic installé, planifié quotidiennement à 3h30 (cron).
+- Sauvegarde chiffrée (mot de passe restic dédié, jamais transmis à
+  Backblaze) de mastermanager-prod : dump MySQL + fichiers applicatifs
+  (storage/app), envoyée vers Backblaze B2 (bucket privé dédié
+  jyptech-backups-mastermanager, hébergeur distinct d'OVH).
+- Clé Backblaze scopée uniquement à ce bucket (Read and Write, sans accès
+  à la liste des autres buckets).
+- Rotation : 7 sauvegardes quotidiennes / 4 hebdomadaires / 6 mensuelles
+  conservées, le reste automatiquement purgé (forget --prune).
+- Secrets (clé Backblaze + mot de passe de chiffrement restic) déposés
+  manuellement dans /etc/restic/mastermanager-prod.env (mode 600, root
+  uniquement) — jamais commités, jamais gérés par Ansible.
+- Premier test manuel réussi : sauvegarde effectuée, snapshot confirmé
+  visible via `restic snapshots`.
+- Point d'amélioration futur (non bloquant) : le script est actuellement
+  spécifique à mastermanager-prod ; à généraliser via la liste `projects`
+  quand un deuxième projet aura besoin de sauvegardes.
+- Statut : **validé**.
