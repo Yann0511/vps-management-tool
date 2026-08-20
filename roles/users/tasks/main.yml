@@ -1,7 +1,17 @@
 ---
-# Rôle "users" — comptes nominatifs, groupes de droits, clés SSH, sudo.
-# Idempotent : peut être rejoué sans risque à chaque nouvel arrivant
-# ou chaque mise à jour de clé.
+# Rôle "users" — corrigé pour site.yml.
+# Ajout clé : ce rôle définit désormais lui-même un mot de passe sudo
+# initial pour chaque compte, via Ansible directement (module `user`,
+# hash calculé localement) — plus besoin de repasser par `debian` après
+# coup pour lancer `sudo passwd <user>`. C'est ce qui rend `site.yml`
+# sûr à exécuter en une seule fois, du début à la fin, sur un VPS neuf.
+#
+# Sécurité : `update_password: on_create` garantit que ce mot de passe
+# n'est posé qu'à la CRÉATION du compte — un rejeu de ce rôle sur un
+# compte déjà existant ne réinitialise jamais un mot de passe que la
+# personne a déjà changé elle-même. `chage -d 0` force son changement
+# dès la première connexion, donc sa durée de vie réelle est de toute
+# façon extrêmement courte.
 
 - name: Créer les groupes de droits (admin, dev-restricted, docker)
   ansible.builtin.group:
@@ -10,8 +20,8 @@
   loop:
     - admin
     - dev-restricted
-    - docker           # créé par anticipation ; Docker (Phase 6) réutilisera ce groupe
-    - systemd-journal   # lecture des logs sans besoin de sudo (existe déjà sur Debian en général)
+    - docker           # créé par anticipation ; Docker (rôle docker) réutilisera ce groupe
+    - systemd-journal   # lecture des logs sans besoin de sudo
 
 - name: Créer les comptes utilisateurs nominatifs
   ansible.builtin.user:
@@ -25,6 +35,38 @@
   loop: "{{ users }}"
   loop_control:
     label: "{{ item.username }}"
+
+- name: Définir un mot de passe initial pour chaque nouveau compte (si fourni)
+  ansible.builtin.user:
+    name: "{{ item.username }}"
+    password: "{{ item.initial_password | password_hash('sha512') }}"
+    update_password: on_create
+  loop: "{{ users }}"
+  loop_control:
+    label: "{{ item.username }}"
+  when: "'PLACEHOLDER' not in (item.initial_password | default('PLACEHOLDER_MOT_DE_PASSE'))"
+  no_log: true
+
+- name: Forcer le changement de ce mot de passe dès la première connexion
+  ansible.builtin.command: "chage -d 0 {{ item.username }}"
+  loop: "{{ users }}"
+  loop_control:
+    label: "{{ item.username }}"
+  when: "'PLACEHOLDER' not in (item.initial_password | default('PLACEHOLDER_MOT_DE_PASSE'))"
+  changed_when: true
+
+- name: Avertir si un mot de passe initial est encore un placeholder
+  ansible.builtin.debug:
+    msg: >-
+      ATTENTION : aucun mot de passe sudo défini pour {{ item.username }}
+      (placeholder détecté dans initial_password). Ce compte ne pourra
+      pas utiliser sudo tant qu'un mot de passe réel n'est pas renseigné
+      dans group_vars/vps.yml, ou défini manuellement ensuite via
+      `sudo passwd {{ item.username }}` depuis un compte admin déjà actif.
+  loop: "{{ users }}"
+  loop_control:
+    label: "{{ item.username }}"
+  when: "'PLACEHOLDER' in (item.initial_password | default('PLACEHOLDER_MOT_DE_PASSE'))"
 
 - name: Créer le dossier .ssh de chaque utilisateur
   ansible.builtin.file:
@@ -53,8 +95,9 @@
   ansible.builtin.debug:
     msg: >-
       ATTENTION : aucune clé SSH réelle déployée pour {{ item.username }}
-      (placeholder détecté). Ce compte ne pourra pas se connecter tant que
-      inventory/group_vars/vps.yml n'est pas complété pour cet utilisateur.
+      (placeholder détecté). Ce compte ne pourra pas se connecter tant
+      que inventory/group_vars/vps.yml n'est pas complété pour cet
+      utilisateur.
   when: "'PLACEHOLDER' in item.ssh_public_key"
   loop: "{{ users }}"
   loop_control:

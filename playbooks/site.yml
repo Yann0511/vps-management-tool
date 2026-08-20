@@ -6,8 +6,9 @@
 # Ce que ce playbook NE FAIT PAS (volontairement — aucun secret ne doit
 # jamais transiter par un fichier versionné) :
 #   - Créer le VPS lui-même (OVH, manuel)
-#   - Injecter les vraies clés SSH de l'équipe (group_vars/vps.yml à
-#     compléter à la main, un placeholder par personne)
+#   - Injecter les vraies clés SSH de l'équipe et un mot de passe sudo
+#     initial par personne (group_vars/vps.yml à compléter à la main,
+#     un placeholder par personne pour chacun des deux)
 #   - Configurer le DNS (PlanetHoster, manuel)
 #   - Créer le compte/bucket Backblaze B2 et le fichier
 #     /etc/restic/<projet>-prod.env
@@ -26,7 +27,7 @@
 #   ansible-playbook playbooks/site.yml --tags docker -K
 #
 # Tags disponibles : users, ssh, firewall, updates, audit, docker,
-#                     traefik, ci_deploy, monitoring, backup
+#                     traefik, ci_deploy, monitoring, backup, cleanup
 
 - name: Infrastructure complète - Jyptech / Mastermanager
   hosts: vps
@@ -42,6 +43,9 @@
     - { role: ci_deploy,             tags: ci_deploy }
     - { role: monitoring,            tags: monitoring }
     - { role: backup,                tags: backup }
+    - { role: cleanup_provisioning,  tags: cleanup }
+    # ⚠️ cleanup_provisioning DOIT rester le dernier rôle de cette liste
+    # — voir le commentaire dans roles/cleanup_provisioning/tasks/main.yml
 
 # Le rôle security_audit (Phase 12) est volontairement EXCLU de ce
 # playbook : c'est un outil de vérification à lancer à la demande, pas

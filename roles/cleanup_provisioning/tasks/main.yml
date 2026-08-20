@@ -1,0 +1,45 @@
+---
+# Rôle "cleanup_provisioning" — automatise la correction trouvée
+# manuellement lors de l'audit de sécurité (Phase 12) : sur cette gamme
+# de VPS OVH, un fichier sudoers résiduel du provisioning initial donne
+# à "debian" un accès root complet sans mot de passe.
+#
+# ⚠️ POSITION CRITIQUE dans site.yml : ce rôle doit être le DERNIER de
+# la liste. Tant que "debian" est le compte de connexion utilisé pour le
+# tout premier passage (avant la bascule sur le compte nominatif), tous
+# les rôles précédents ont encore besoin de son accès sudo pour
+# s'exécuter. Le retirer plus tôt casserait le reste du déploiement en
+# plein milieu.
+
+- name: Rechercher un éventuel résidu sudoers cloud-init pour debian
+  ansible.builtin.stat:
+    path: /etc/sudoers.d/90-cloud-init-users
+  register: cloud_init_sudoers
+
+- name: Afficher son contenu avant suppression (traçabilité dans les logs)
+  ansible.builtin.command: cat /etc/sudoers.d/90-cloud-init-users
+  register: cloud_init_sudoers_content
+  changed_when: false
+  when: cloud_init_sudoers.stat.exists
+
+- name: Consigner le contenu supprimé
+  ansible.builtin.debug:
+    msg: "Suppression de /etc/sudoers.d/90-cloud-init-users : {{ cloud_init_sudoers_content.stdout_lines }}"
+  when: cloud_init_sudoers.stat.exists
+
+- name: Supprimer le résidu sudoers cloud-init (debian NOPASSWD:ALL)
+  ansible.builtin.file:
+    path: /etc/sudoers.d/90-cloud-init-users
+    state: absent
+
+- name: Vérifier si le compte debian existe encore sur ce serveur
+  ansible.builtin.command: getent passwd debian
+  register: debian_account
+  changed_when: false
+  failed_when: false
+
+- name: Verrouiller le mot de passe du compte debian (défense en profondeur)
+  ansible.builtin.user:
+    name: debian
+    password_lock: true
+  when: debian_account.rc == 0

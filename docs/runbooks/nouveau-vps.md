@@ -65,6 +65,12 @@ Générer d'abord la clé du compte de déploiement CI (jamais celle d'un humain
 ssh-keygen -t ed25519 -C "ci-deploy-<projet>" -f ~/.ssh/ci_deploy_<projet> -N ""
 ```
 
+Générer un mot de passe initial par personne (temporaire — chacun sera
+forcé de le changer dès sa première connexion) :
+```bash
+openssl rand -base64 16   # une fois par personne
+```
+
 Dans `inventory/group_vars/vps.yml` :
 ```yaml
 users:
@@ -72,7 +78,10 @@ users:
     full_name: "..."
     group: admin
     ssh_public_key: "<ta vraie clé>"
-  # + une entrée par coéquipier, PLACEHOLDER si sa clé n'est pas encore reçue
+    initial_password: "<mot de passe généré ci-dessus>"
+  # + une entrée par coéquipier, PLACEHOLDER pour ssh_public_key et/ou
+  # initial_password si pas encore reçus — chacun des deux champs est
+  # vérifié indépendamment, aucun risque de déployer une fausse valeur
 
 projects:
   - name: <nom-du-projet>
@@ -83,37 +92,23 @@ uptime_kuma_domain: "status.tondomaine.io"
 ci_deploy_public_key: "<contenu de ci_deploy_<projet>.pub>"
 ```
 
-## Étape 4 — Créer les comptes AVANT de durcir SSH (ordre important)
-
-⚠️ **Piège identifié en construisant ce runbook** : `site.yml` durcit SSH
-(bloque `debian`) et crée les comptes dans la même exécution. Un compte
-tout juste créé n'a pas de mot de passe local — et c'est `debian` qui
-sert à le définir. Si on durcit SSH avant d'avoir fixé ce mot de passe,
-on se retrouve bloqué (`debian` coupé, et le nouveau compte incapable de
-faire un premier `sudo`). D'où ces **deux passages**, jamais un seul :
-
-```bash
-ansible-playbook playbooks/site.yml --tags users -K
-```
-Puis, **toujours via `debian`**, pendant qu'il fonctionne encore :
-```bash
-ssh -i ~/.ssh/id_ed25519_vps debian@<IP>
-sudo passwd <toi>
-exit
-```
-Vérifier que ton compte fonctionne :
-```bash
-ssh -i ~/.ssh/id_ed25519_vps <toi>@<IP>
-sudo -l
-```
-
-## Étape 5 — Tout le reste, en une fois
+## Étape 4 — Lancer toute l'infrastructure, en une seule commande
 
 ```bash
 ansible-playbook playbooks/site.yml -K
 ```
+Le rôle `users` définit lui-même le mot de passe initial de chaque
+compte (via Ansible directement, pas besoin de repasser par `debian`
+après coup) — `site.yml` peut désormais s'exécuter **du début à la fin,
+en une seule fois**, sans étape manuelle intercalée pour les comptes.
 
-## Étape 6 — Basculer l'inventaire sur le compte nominatif
+Vérifier ton propre accès :
+```bash
+ssh -i ~/.ssh/id_ed25519_vps <toi>@<IP>
+sudo -l   # va demander le mot de passe initial généré à l'étape 3
+```
+
+## Étape 5 — Basculer l'inventaire sur le compte nominatif
 
 ```ini
 # inventory/hosts.ini
@@ -122,11 +117,13 @@ ansible_user=<toi>
 ```bash
 ansible.cfg : remote_user = <toi>
 ```
-À partir de maintenant, `debian` est bloqué (SSH + mot de passe verrouillé
-+ sudo retiré si le nettoyage du résidu cloud-init a été fait — voir note
+À partir de maintenant, `debian` est bloqué : accès SSH refusé
+(`AllowGroups`, depuis le rôle `ssh_hardening`), mot de passe verrouillé
+et résidu sudo supprimé automatiquement (rôle `cleanup_provisioning`,
+qui s'exécute volontairement en tout dernier dans `site.yml` — voir note
 en bas de ce runbook).
 
-## Étape 7 — DNS
+## Étape 6 — DNS
 
 Chez le registraire du domaine, créer les enregistrements A nécessaires
 **et vérifier la propagation avant de continuer** :
@@ -140,7 +137,7 @@ certificat — relancer uniquement cette partie une fois le DNS propagé :
 ansible-playbook playbooks/site.yml --tags traefik -K
 ```
 
-## Étape 8 — GitHub (par nouveau projet)
+## Étape 7 — GitHub (par nouveau projet)
 
 1. Nouveau repo dans l'organisation existante `jyptech-solutions`
 2. Renommer `main` → `develop`, créer `production` depuis `develop`
@@ -164,7 +161,7 @@ ansible-playbook playbooks/site.yml --tags traefik -K
    `deploy-prod.yml` (`workflow_dispatch` manuel — jamais automatique,
    voir journal Phase 9b pour pourquoi)
 
-## Étape 9 — Secrets applicatifs, sur le VPS, jamais via Git
+## Étape 8 — Secrets applicatifs, sur le VPS, jamais via Git
 
 ```bash
 sudo mkdir -p /opt/apps/<projet>/dev /opt/apps/<projet>/prod
@@ -179,7 +176,7 @@ printf '%s' 'TOKEN' | ssh -i ~/.ssh/ci_deploy_<projet> ci-deploy@<IP> \
   "docker login ghcr.io -u <ton-username-github> --password-stdin"
 ```
 
-## Étape 10 — Sauvegardes (si applicable)
+## Étape 9 — Sauvegardes (si applicable)
 
 ⚠️ **Limitation connue** : `roles/backup` est aujourd'hui câblé
 spécifiquement pour `mastermanager-prod`. Pour un nouveau projet, dupliquer
@@ -190,7 +187,7 @@ généralisé via la liste `projects`.
 Bucket Backblaze dédié, clé scopée, `/etc/restic/<projet>-prod.env`
 créé manuellement (voir journal Phase 11 pour le détail complet).
 
-## Étape 11 — Validation finale
+## Étape 10 — Validation finale
 
 ```bash
 ansible-playbook playbooks/15_security_audit.yml -K 2>&1 | tee audit-$(date +%Y%m%d).log
@@ -200,19 +197,20 @@ Comparer avec les résultats attendus du journal Phase 12.
 
 ---
 
-## Note : le résidu cloud-init trouvé en Phase 12
+## Note : le résidu cloud-init trouvé en Phase 12 — désormais automatisé
 
 Sur cette gamme de VPS OVH, un fichier `/etc/sudoers.d/90-cloud-init-users`
 donne à `debian` un sudo complet sans mot de passe — **résidu du
-provisioning initial, pas quelque chose qu'on a créé**. Après l'étape 6
-(bascule sur le compte nominatif), toujours vérifier sa présence et le
-supprimer :
+provisioning initial, pas quelque chose qu'on a créé**. Ce n'est plus une
+étape manuelle : le rôle `cleanup_provisioning` (dernier de `site.yml`)
+le détecte, en consigne le contenu dans les logs Ansible avant
+suppression (traçabilité), puis le supprime et verrouille le mot de
+passe de `debian` automatiquement à chaque exécution de `site.yml`.
+
+Pour vérifier après coup que c'est bien fait :
 ```bash
-sudo cat /etc/sudoers.d/90-cloud-init-users   # si présent
-sudo rm /etc/sudoers.d/90-cloud-init-users
-sudo usermod -L debian
+sudo -l -U debian
 ```
-*(Pas encore automatisé dans un rôle Ansible — actuellement une étape
-manuelle de ce runbook, découverte lors de l'audit Phase 12. Candidat
-naturel pour devenir une tâche du rôle `ssh_hardening` si ce runbook est
-utilisé plusieurs fois.)*
+```
+User debian is not allowed to run sudo on <hostname>.
+```
