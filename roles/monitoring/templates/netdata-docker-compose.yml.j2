@@ -1,0 +1,38 @@
+# Généré par Ansible (rôle monitoring) — ne pas éditer à la main sur le
+# serveur. Toute modification passe par
+# roles/monitoring/templates/netdata-docker-compose.yml.j2 puis :
+#   ansible-playbook playbooks/13_monitoring.yml -K
+#
+# IMPORTANT : network_mode host = Netdata écoute directement sur le port
+# 19999 du serveur. Ce port n'est PAS ouvert dans ufw (Phase 4) et ne doit
+# JAMAIS l'être. Accès uniquement via tunnel SSH (voir README affiché en
+# fin de déploiement).
+
+services:
+  netdata:
+    image: netdata/netdata:stable
+    container_name: netdata
+    hostname: vps-jyptech
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    cap_add:
+      - SYS_PTRACE
+      - SYS_ADMIN
+    security_opt:
+      - apparmor:unconfined
+    volumes:
+      - netdataconfig:/etc/netdata
+      - netdatalib:/var/lib/netdata
+      - netdatacache:/var/cache/netdata
+      - /etc/passwd:/host/etc/passwd:ro
+      - /etc/group:/host/etc/group:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /etc/os-release:/host/etc/os-release:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+volumes:
+  netdataconfig:
+  netdatalib:
+  netdatacache:

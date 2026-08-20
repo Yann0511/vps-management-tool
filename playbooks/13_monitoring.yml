@@ -1,0 +1,14 @@
+---
+# Phase 13 — Monitoring (Netdata + Uptime Kuma).
+#
+# Prérequis : uptime_kuma_domain défini dans inventory/group_vars/vps.yml,
+# et DNS pointant vers l'IP du VPS (même procédure que pour mastermanager).
+#
+# Usage :
+#   ansible-playbook playbooks/13_monitoring.yml -K
+
+- name: Phase 13 - Monitoring
+  hosts: vps
+  become: true
+  roles:
+    - monitoring

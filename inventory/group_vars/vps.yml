@@ -47,3 +47,6 @@ acme_email: "jyptechsolutions@gmail.com"
 
 # Clé publique du compte de service GitHub Actions (Phase 9)
 ci_deploy_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIbxlowRve/wesgUqGHZ+caQ3VATA5/X5QdVPbW7Apqi ci-deploy-mastermanager"
+
+# Domaine du tableau de bord de supervision externe (Uptime Kuma)
+uptime_kuma_domain: "status.jyptech.io"

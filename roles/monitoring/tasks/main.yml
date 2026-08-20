@@ -1,0 +1,51 @@
+---
+# Rôle "monitoring" — Phase 13.
+# Netdata : supervision interne temps réel, jamais exposée publiquement.
+# Uptime Kuma : supervision externe + alertes, exposée via Traefik (a sa
+# propre authentification, comme n'importe quelle autre application).
+
+- name: Créer le dossier d'infrastructure Netdata
+  ansible.builtin.file:
+    path: /opt/infra/netdata
+    state: directory
+    owner: root
+    group: docker
+    mode: "0750"
+
+- name: Déployer le docker-compose.yml de Netdata
+  ansible.builtin.template:
+    src: netdata-docker-compose.yml.j2
+    dest: /opt/infra/netdata/docker-compose.yml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Démarrer / mettre à jour Netdata
+  ansible.builtin.command: docker compose up -d
+  args:
+    chdir: /opt/infra/netdata
+  register: netdata_up
+  changed_when: "'Container netdata  Started' in netdata_up.stderr or 'Container netdata  Created' in netdata_up.stderr or 'Container netdata  Recreated' in netdata_up.stderr"
+
+- name: Créer le dossier d'infrastructure Uptime Kuma
+  ansible.builtin.file:
+    path: /opt/infra/uptime-kuma
+    state: directory
+    owner: root
+    group: docker
+    mode: "0750"
+
+- name: Déployer le docker-compose.yml d'Uptime Kuma
+  ansible.builtin.template:
+    src: uptime-kuma-docker-compose.yml.j2
+    dest: /opt/infra/uptime-kuma/docker-compose.yml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Démarrer / mettre à jour Uptime Kuma
+  ansible.builtin.command: docker compose up -d
+  args:
+    chdir: /opt/infra/uptime-kuma
+  register: kuma_up
+  changed_when: "'Container uptime-kuma  Started' in kuma_up.stderr or 'Container uptime-kuma  Created' in kuma_up.stderr or 'Container uptime-kuma  Recreated' in kuma_up.stderr"

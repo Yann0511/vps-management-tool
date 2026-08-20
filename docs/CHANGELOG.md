@@ -79,3 +79,13 @@
   spécifique à mastermanager-prod ; à généraliser via la liste `projects`
   quand un deuxième projet aura besoin de sauvegardes.
 - Statut : **validé**.
+
+## Phase 13 — Monitoring (validée)
+- Netdata déployé (network_mode host) : supervision temps réel du serveur
+  et de chaque conteneur Docker. Jamais exposé publiquement (port 19999
+  non ouvert dans ufw) — accès exclusivement via tunnel SSH.
+- Uptime Kuma déployé (status.jyptech.io, via Traefik/HTTPS) : supervision
+  externe + alertes, authentification propre à l'application.
+- Confirmé fonctionnel : ~5100 métriques collectées, dashboard accessible
+  sans compte Netdata Cloud (option "Skip and use anonymously").
+- Statut : **validé**.

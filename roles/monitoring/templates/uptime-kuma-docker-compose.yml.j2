@@ -1,0 +1,27 @@
+# Généré par Ansible (rôle monitoring) — ne pas éditer à la main sur le
+# serveur. Toute modification passe par
+# roles/monitoring/templates/uptime-kuma-docker-compose.yml.j2 puis :
+#   ansible-playbook playbooks/13_monitoring.yml -K
+
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: uptime-kuma
+    restart: unless-stopped
+    volumes:
+      - uptime_kuma_data:/app/data
+    networks:
+      - traefik-public
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.uptime-kuma.rule=Host(`{{ uptime_kuma_domain }}`)"
+      - "traefik.http.routers.uptime-kuma.entrypoints=websecure"
+      - "traefik.http.routers.uptime-kuma.tls.certresolver=letsencrypt"
+      - "traefik.http.services.uptime-kuma.loadbalancer.server.port=3001"
+
+networks:
+  traefik-public:
+    external: true
+
+volumes:
+  uptime_kuma_data:
