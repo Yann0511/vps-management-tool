@@ -117,3 +117,19 @@
   d'un hébergeur, pas seulement leur présence — un fichier "généré
   automatiquement" n'est pas synonyme de "sans danger".
 - Statut : **validé**.
+
+## Mastermanager v2 sur dev — sauvegardes (14/11/2026)
+- Rôle `backup` revu pour la v2 (PostgreSQL) : un seul script
+  `/usr/local/sbin/backup-mastermanager.sh <environnement> <rotation>`
+  (`pg_dump` au format custom, `storage/app`, copie du `.env` pour garder
+  `APP_KEY` et `IDENTIFIANTS_CLE`), une tâche planifiée par environnement
+  de `backup_environnements` (`roles/backup/defaults/main.yml`).
+- Activé pour **dev** dès la recette (03h15, 7 sauvegardes quotidiennes),
+  pour essayer une restauration avant la production ; `prod` s'ajoute en
+  phase 14 de mastermanager.
+- Ancien script et tâche de la v1 (`mysqldump`, pile prod arrêtée) retirés.
+- Secrets : `/etc/restic/mastermanager-dev.env`, même dépôt restic et même
+  mot de passe que la prod (copie de `mastermanager-prod.env`), tag
+  `mastermanager-dev`.
+- Runbook `Restauration-sauvegarde.md` réécrit (`pg_restore`, clés).
+- Statut : **à valider** (première sauvegarde et restauration à blanc sur dev).

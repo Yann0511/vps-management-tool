@@ -1,5 +1,5 @@
 ---
-# Rôle "backup" — Phase 14.
+# Rôle "backup" — Phase 14, revu pour Mastermanager v2 (PostgreSQL).
 # Installe restic, prépare les dossiers, déploie le script de sauvegarde
 # et sa planification. Ne gère JAMAIS les secrets (clé Backblaze, mot de
 # passe de chiffrement restic) — ceux-ci sont déposés manuellement, une
@@ -38,18 +38,35 @@
     group: root
     mode: "0700"
 
-- name: Déployer le script de sauvegarde mastermanager-prod
+# Mastermanager v2 (PostgreSQL) : un seul script, un environnement par
+# appel. L'ancien script de la v1 (mysqldump) est retiré, avec sa tâche
+# planifiée : la pile prod de la v1 est arrêtée depuis octobre 2026.
+- name: Retirer la tâche planifiée de la v1 (mysqldump)
+  ansible.builtin.cron:
+    name: "Sauvegarde restic mastermanager-prod"
+    user: root
+    state: absent
+
+- name: Retirer le script de sauvegarde de la v1
+  ansible.builtin.file:
+    path: /usr/local/sbin/backup-mastermanager-prod.sh
+    state: absent
+
+- name: Déployer le script de sauvegarde de Mastermanager
   ansible.builtin.template:
-    src: backup-mastermanager-prod.sh.j2
-    dest: /usr/local/sbin/backup-mastermanager-prod.sh
+    src: backup-mastermanager.sh.j2
+    dest: /usr/local/sbin/backup-mastermanager.sh
     owner: root
     group: root
     mode: "0750"
 
-- name: Planifier la sauvegarde quotidienne (03h30)
+- name: Planifier la sauvegarde quotidienne de chaque environnement
   ansible.builtin.cron:
-    name: "Sauvegarde restic mastermanager-prod"
-    minute: "30"
-    hour: "3"
-    job: "/usr/local/sbin/backup-mastermanager-prod.sh >> /var/log/backup-mastermanager-prod.log 2>&1"
+    name: "Sauvegarde restic mastermanager-{{ item.nom }}"
+    minute: "{{ item.minute }}"
+    hour: "{{ item.heure }}"
+    job: "/usr/local/sbin/backup-mastermanager.sh {{ item.nom }} {{ item.rotation }} >> /var/log/backup-mastermanager-{{ item.nom }}.log 2>&1"
     user: root
+  loop: "{{ backup_environnements }}"
+  loop_control:
+    label: "mastermanager-{{ item.nom }}"

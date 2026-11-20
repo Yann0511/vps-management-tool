@@ -1,0 +1,15 @@
+---
+# Environnements de Mastermanager sauvegardés chaque nuit (rôle backup).
+# Chacun a son fichier de secrets /etc/restic/mastermanager-<nom>.env,
+# créé à la main (jamais dans Git), et son tag restic mastermanager-<nom>.
+#
+# dev : sauvegardé depuis la recette (13.2, ADR 0112 de mastermanager) pour
+# essayer une restauration avant la mise en production.
+# prod : à ajouter en phase 14, avec la rotation 7 quotidiennes /
+# 4 hebdomadaires / 6 mensuelles :
+#   - { nom: prod, heure: "3", minute: "30", rotation: "--keep-daily 7 --keep-weekly 4 --keep-monthly 6" }
+backup_environnements:
+  - nom: dev
+    heure: "3"
+    minute: "15"
+    rotation: "--keep-daily 7"

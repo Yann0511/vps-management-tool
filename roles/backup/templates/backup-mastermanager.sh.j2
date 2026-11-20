@@ -1,0 +1,66 @@
+#!/bin/bash
+# Généré par Ansible (rôle backup) — ne pas éditer à la main sur le
+# serveur. Toute modification passe par
+# roles/backup/templates/backup-mastermanager.sh.j2 puis :
+#   ansible-playbook playbooks/14_backup.yml -K
+#
+# Sauvegarde chiffrée d'un environnement de Mastermanager (v2 : PostgreSQL)
+# vers Backblaze B2, via restic.
+#
+# Usage : backup-mastermanager.sh <environnement> <options de rotation restic>
+#   ex. : backup-mastermanager.sh dev --keep-daily 7
+#
+# Contenu de chaque sauvegarde (dossier de préparation) :
+#   base.dump     dump PostgreSQL au format custom (pg_restore)
+#   storage_data/ fichiers applicatifs (états de vente, relevés, fiches
+#                 archivées, preuves de paiement, logos)
+#   env           copie du .env de l'environnement : APP_KEY et
+#                 IDENTIFIANTS_CLE ne doivent jamais être perdues
+#                 (voir docs/exploitation.md du dépôt mastermanager)
+
+set -euo pipefail
+
+ENVIRONNEMENT="${1:?Usage : $0 <environnement> <options de rotation restic>}"
+shift
+ROTATION=("$@")
+if [ ${#ROTATION[@]} -eq 0 ]; then ROTATION=(--keep-daily 7); fi
+
+PROJECT_DIR=/opt/apps/mastermanager/${ENVIRONNEMENT}
+STAGING_DIR=/opt/backups/restic-staging/mastermanager-${ENVIRONNEMENT}
+ENV_FILE=/etc/restic/mastermanager-${ENVIRONNEMENT}.env
+TAG=mastermanager-${ENVIRONNEMENT}
+
+if [ ! -f "$ENV_FILE" ]; then
+    echo "ERREUR : $ENV_FILE introuvable. Voir docs/journal/11-sauvegardes.md pour la procédure de configuration initiale." >&2
+    exit 1
+fi
+# shellcheck disable=SC1090
+source "$ENV_FILE"
+
+rm -rf "$STAGING_DIR"
+mkdir -p "$STAGING_DIR/storage_data"
+chmod 700 "$STAGING_DIR"
+
+cd "$PROJECT_DIR"
+# Seules les variables de connexion sont lues, sans exporter tout le .env.
+DB_DATABASE=$(grep '^DB_DATABASE=' .env | cut -d= -f2-)
+DB_USERNAME=$(grep '^DB_USERNAME=' .env | cut -d= -f2-)
+
+echo "[1/5] Dump de la base PostgreSQL..."
+docker compose exec -T postgres pg_dump -U "$DB_USERNAME" -d "$DB_DATABASE" -Fc > "$STAGING_DIR/base.dump"
+
+echo "[2/5] Copie des fichiers applicatifs..."
+docker compose cp app:/var/www/html/storage/app/. "$STAGING_DIR/storage_data/"
+
+echo "[3/5] Copie du .env (clés de l'application)..."
+install -m 600 .env "$STAGING_DIR/env"
+
+echo "[4/5] Sauvegarde vers Backblaze B2..."
+restic snapshots >/dev/null 2>&1 || restic init
+restic backup "$STAGING_DIR" --tag "$TAG"
+
+echo "[5/5] Rotation (${ROTATION[*]})..."
+restic forget --tag "$TAG" "${ROTATION[@]}" --prune
+
+rm -rf "$STAGING_DIR"
+echo "Sauvegarde de mastermanager-${ENVIRONNEMENT} terminée avec succès."
