@@ -22,8 +22,10 @@ set -euo pipefail
 
 ENVIRONNEMENT="${1:?Usage : $0 <environnement> <options de rotation restic>}"
 shift
+# Rotation par défaut si aucune n'est donnée. (Pas de « dièse après accolade » dans
+# ce fichier : Jinja2 y lirait le début d'un commentaire et refuserait le modèle.)
+if [ "$#" -eq 0 ]; then set -- --keep-daily 7; fi
 ROTATION=("$@")
-if [ ${#ROTATION[@]} -eq 0 ]; then ROTATION=(--keep-daily 7); fi
 
 PROJECT_DIR=/opt/apps/mastermanager/${ENVIRONNEMENT}
 STAGING_DIR=/opt/backups/restic-staging/mastermanager-${ENVIRONNEMENT}
