@@ -25,7 +25,8 @@ users:
 
   - username: precieux
     full_name: "Précieux - Développeur"
-    group: dev-restricted
+    #group: dev-restricted
+    group: admin
     ssh_public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIJNC37pVAq3SO9Fgr2F92tzO6CpHel8wlUXlo8RTVuQ precieux-vps-admin"
 
   - username: jean
