@@ -75,6 +75,16 @@ curl -I https://<domaine de l'environnement>/login
 Se connecter à l'application et vérifier qu'une donnée connue (avant
 l'incident) est bien de retour, et qu'une fiche archivée s'ouvre.
 
+Un **502** dans les 10 secondes qui suivent est normal : le conteneur `app`
+a pu changer d'adresse, et Nginx la relit au plus toutes les 10 s (ADR 0113
+du dépôt mastermanager). Au-delà, regarder `docker compose logs --tail 20
+nginx app`. Avant cette correction (24/11/2026), il fallait
+`docker compose restart nginx`.
+
+Restauration à blanc de dev faite le 24/11/2026 (snapshot du 23/11 à 03:15,
+étapes 1 à 8) : base, fichiers et clés revenus, application de nouveau en
+service après le redémarrage de Nginx.
+
 ## 8. Nettoyage
 
 ```bash
